@@ -1,0 +1,5 @@
+const C='time-034f836450',F=["/", "/timer/", "/focus/", "/world-clock/", "/countdown/", "/meeting/", "/about/", "/en/", "/en/timer/", "/en/focus/", "/en/world-clock/", "/en/countdown/", "/en/meeting/", "/en/about/", "/assets/t/app.css?v=034f836450", "/assets/t/app.js?v=034f836450", "/assets/t/readex-pro-arabic-wght-normal.woff2", "/assets/t/readex-pro-latin-wght-normal.woff2"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('time-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url),p=u.pathname+(u.pathname.startsWith('/assets/t/')?u.search:'');if(e.request.method!=='GET'||u.origin!==location.origin||!F.includes(p))return;
+e.respondWith(p.startsWith('/assets/')?caches.match(p).then(r=>r||fetch(e.request)):fetch(e.request).catch(()=>caches.match(p)));});

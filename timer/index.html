@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تايمر أونلاين بصوت وساعة إيقاف</title><meta name="description" content="تايمر مجاني بصوت وشاشة كاملة، وتقدر تشغّل كذا تايمر مع بعض. ومعاه ساعة إيقاف باللفات.">
+<link rel="canonical" href="https://mind-egypt.com/timer/"><link rel="alternate" hreflang="ar" href="https://mind-egypt.com/timer/"><link rel="alternate" hreflang="en" href="https://mind-egypt.com/en/timer/"><link rel="alternate" hreflang="x-default" href="https://mind-egypt.com/en/timer/">
+<meta property="og:title" content="تايمر أونلاين بصوت وساعة إيقاف"><meta property="og:description" content="تايمر مجاني بصوت وشاشة كاملة، وتقدر تشغّل كذا تايمر مع بعض. ومعاه ساعة إيقاف باللفات."><meta property="og:url" content="https://mind-egypt.com/timer/"><meta property="og:type" content="website"><meta property="og:image" content="https://mind-egypt.com/assets/t/icon-512.png">
+<meta name="theme-color" content="#1565ac"><link rel="manifest" href="/assets/t/ar.webmanifest"><link rel="icon" href="/assets/t/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/t/icon-192.png">
+<link rel="stylesheet" href="/assets/t/app.css?v=034f836450">
+</head><body data-page="timer">
+<header class="top"><div class="wrap"><div class="bar"><a class="brand" href="/">أدوات الوقت</a><a class="lang" lang="en" href="/en/timer/">English</a></div><nav class="tabs" aria-label="الأدوات"><a href="/timer/" aria-current=page>تايمر</a><a href="/focus/">مذاكرة</a><a href="/world-clock/">المدن</a><a href="/countdown/">عد تنازلي</a><a href="/meeting/">مواعيد</a></nav></div></header>
+<div class="stage"><div class="wrap"><h1>تايمر</h1><div class="big" ><span class="num" id="big">05:00</span></div><p id="main" role="status"></p><div class="row mid"><button class="btn" id="go" type="button">ابدأ</button><button class="btn ghost" id="reset" type="button">من الأول</button><button class="btn ghost" id="full" type="button">ملء الشاشة</button></div></div><div class="day" aria-hidden="true"><b></b></div></div>
+<main><section><div class="wrap"><h2>اختار المدة</h2><div class="chips"><button class="chip" type="button" data-min="1">1 دقيقة</button><button class="chip" type="button" data-min="3">3 دقايق</button><button class="chip" type="button" data-min="5">5 دقايق</button><button class="chip" type="button" data-min="10">10 دقايق</button><button class="chip" type="button" data-min="15">15 دقيقة</button><button class="chip" type="button" data-min="25">25 دقيقة</button><button class="chip" type="button" data-min="30">30 دقيقة</button><button class="chip" type="button" data-min="45">45 دقيقة</button><button class="chip" type="button" data-min="60">60 دقيقة</button></div>
+<form id="set" novalidate><div class="hms"><label>ساعات<input id="h" type="number" inputmode="numeric" min="0" max="99" placeholder="0"></label><label>دقايق<input id="m" type="number" inputmode="numeric" min="0" placeholder="0"></label><label>ثواني<input id="s" type="number" inputmode="numeric" min="0" placeholder="0"></label></div>
+<label>اسم التايمر (اختياري)<input id="name" maxlength="40" autocomplete="off"></label><p class="err" id="err" role="alert" hidden></p>
+<div class="row" style="margin-top:12px"><button class="btn" id="start" type="submit">ابدأ المدة دي</button><button class="btn ghost" id="add" type="submit">شغّله مع الأول</button></div></form>
+<ul class="list" id="more"></ul><p class="note">سيب الصفحة مفتوحة عشان تسمع الصوت. لو قفلت شاشة الموبايل، الصوت ممكن مايشتغلش.</p></div></section>
+<section><div class="wrap"><h2>ساعة إيقاف</h2><div class="row"><span class="num" id="sw" style="font-size:44px;min-width:5em">00:00.0</span><button class="btn" id="sgo" type="button">ابدأ</button><button class="btn ghost" id="slap" type="button">من الأول</button></div><ul class="list" id="laps"></ul></div></section></main>
+<footer><div class="wrap"><a href="/about/">عن الموقع والخصوصية</a><a href="/mind/">تطبيق Mind للسناتر</a></div></footer>
+<script src="/assets/t/app.js?v=034f836450" defer></script>
+</body></html>

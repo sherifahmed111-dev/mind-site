@@ -2,12 +2,13 @@
 """يولّد موقع Mind الثابت (عربي + إنجليزي) في المجلد الرئيسي. التشغيل: python3 tools/build.py
 النصوص القانونية بتتنسخ من assets/legal (نسخة من مشروع التطبيق) وبتتحول HTML."""
 import markdown, os, shutil, html
+import time_site  # الصفحة الرئيسية وأدوات الوقت
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_LEGAL = os.path.join(ROOT, "legal")
 
 T = {
-"ar": dict(dir="rtl", lang="ar", prefix="", other="/en/", other_label="English", home="/",
+"ar": dict(dir="rtl", lang="ar", prefix="", other="/en/mind/", other_label="English", home="/mind/",
   title="Mind — إدارة السناتر والدروس الخصوصية في تطبيق واحد",
   desc="تطبيق Mind لإدارة السناتر ومراكز التدريب والمدرس الفردي: حضور بالـ QR والباركود، فواتير ومدفوعات، امتحانات ودرجات، وتقارير لولي الأمر.",
   nav=[("#features","المميزات"),("#faq","الأسئلة الشائعة")],
@@ -59,7 +60,7 @@ T = {
   op="Mind مشروع يملكه ويديره شخص طبيعي في جمهورية مصر العربية.",
   foot=[("/privacy/","سياسة الخصوصية"),("/terms/","شروط الاستخدام"),("/delete-account/","حذف الحساب"),("/center-agreement/","اتفاقية السنتر")],
   legal_src="", ),
-"en": dict(dir="ltr", lang="en", prefix="/en", other="/", other_label="العربية", home="/en/",
+"en": dict(dir="ltr", lang="en", prefix="/en", other="/mind/", other_label="العربية", home="/en/mind/",
   title="Mind — run your center and private lessons in one app",
   desc="Mind helps tutoring centers, training centers and solo teachers manage attendance by QR and barcode, invoices and payments, exams and grades, and parent updates.",
   nav=[("#features","Features"),("#faq","FAQ")],
@@ -206,7 +207,7 @@ def legal(lang, name):
 
 for lang in ("ar", "en"):
     t = T[lang]; pre = t["prefix"].strip("/")
-    write(pre, page(lang, "", t["title"], home_body(lang)))
+    write(os.path.join(pre, "mind"), page(lang, "", t["title"], home_body(lang)))
     for slug, name, ttl in (("privacy", "privacy", None), ("terms", "terms", None), ("center-agreement", "center_agreement", None)):
         txt = legal(lang, name)
         title = txt.splitlines()[0].lstrip("# ").strip()
@@ -216,7 +217,7 @@ for lang in ("ar", "en"):
 
 open(os.path.join(ROOT, "CNAME"), "w").write("mind-egypt.com\n")
 open(os.path.join(ROOT, "robots.txt"), "w").write("User-agent: *\nAllow: /\nSitemap: https://mind-egypt.com/sitemap.xml\n")
-urls = ["/", "/en/"] + [f"{p}/{s}/" for p in ("", "/en") for s in ("privacy", "terms", "center-agreement", "delete-account")]
+urls = time_site.build() + ["/mind/", "/en/mind/"] + [f"{p}/{s}/" for p in ("", "/en") for s in ("privacy", "terms", "center-agreement", "delete-account")]
 open(os.path.join(ROOT, "sitemap.xml"), "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>https://mind-egypt.com{u}</loc></url>\n" for u in urls) + "</urlset>\n")
 open(os.path.join(ROOT, ".nojekyll"), "w").write("")
 print("built", len(urls), "pages")

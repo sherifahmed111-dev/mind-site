@@ -1,0 +1,1 @@
+{"name": "Ferramentas de tempo", "short_name": "Ferramentas de tempo", "lang": "pt", "dir": "ltr", "start_url": "/pt/", "scope": "/", "display": "standalone", "background_color": "#1565ac", "theme_color": "#1565ac", "icons": [{"src": "/assets/t/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/assets/t/icon-512.png", "sizes": "512x512", "type": "image/png"}]}

@@ -41,7 +41,7 @@ function streak(days, today) {
 function icsStamp(ms) { return new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, ''); }
 function ics(title, start, mins, stamp) {
   const esc = s => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//mind-egypt.com//time//EN', 'BEGIN:VEVENT', 'UID:' + start + '-' + stamp + '@mind-egypt.com', 'DTSTAMP:' + icsStamp(stamp), 'DTSTART:' + icsStamp(start), 'DTEND:' + icsStamp(start + mins * 60000), 'SUMMARY:' + esc(title), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Time Tools//EN', 'BEGIN:VEVENT', 'UID:' + start + '-' + stamp + '@time-tools', 'DTSTAMP:' + icsStamp(stamp), 'DTSTART:' + icsStamp(start), 'DTEND:' + icsStamp(start + mins * 60000), 'SUMMARY:' + esc(title), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
 function readLink(hash) {
   const q = new URLSearchParams(hash.replace(/^#/, '')), t = Number(q.get('t'));
@@ -49,3 +49,24 @@ function readLink(hash) {
   return { t: t * 1000, n: (q.get('n') || '').slice(0, 60) };
 }
 function makeLink(ms, name) { const q = new URLSearchParams({ t: Math.round(ms / 1000) }); if (name) q.set('n', name.slice(0, 60)); return '#' + q; }
+// Calendar maths on plain dates (UTC day numbers, so clock changes never matter).
+const toDay = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); if (!m) return NaN; const t = Date.UTC(+m[1], m[2] - 1, +m[3]); return new Date(t).getUTCDate() === +m[3] ? t / 864e5 : NaN; };
+const fromDay = n => new Date(n * 864e5).toISOString().slice(0, 10);
+function addMonths(day, k) {
+  const d = new Date(day * 864e5), y = d.getUTCFullYear(), m = d.getUTCMonth() + k, last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Date.UTC(y, m, Math.min(d.getUTCDate(), last)) / 864e5;
+}
+function ymd(a, b) {
+  let k = 0; const A = new Date(a * 864e5), B = new Date(b * 864e5);
+  k = (B.getUTCFullYear() - A.getUTCFullYear()) * 12 + B.getUTCMonth() - A.getUTCMonth();
+  if (addMonths(a, k) > b) k--;
+  return { y: Math.floor(k / 12), m: k % 12, d: b - addMonths(a, k) };
+}
+function workdays(a, b, off) { // counts days in [a, b)
+  const n = b - a, full = Math.floor(n / 7); let c = full * (7 - off.length);
+  for (let i = a + full * 7; i < b; i++) if (!off.includes(new Date(i * 864e5).getUTCDay())) c++;
+  return c;
+}
+function nextBirthday(birth, today) { const y0 = new Date(today * 864e5).getUTCFullYear() - new Date(birth * 864e5).getUTCFullYear(); const t = addMonths(birth, y0 * 12); return t >= today ? t : addMonths(birth, (y0 + 1) * 12); }
+function nextAt(h, m, now) { const d = new Date(now); d.setHours(h, m, 0, 0); if (+d <= now) { d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); } return +d; }
+function planSteps(w, r, n) { const s = [['ready', 10, 1]]; for (let i = 1; i <= n; i++) { s.push(['work', w, i]); if (r && i < n) s.push(['rest', r, i]); } return s; }

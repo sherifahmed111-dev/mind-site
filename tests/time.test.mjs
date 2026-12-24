@@ -1,7 +1,7 @@
 // node tests/time.test.mjs  — compares our time maths with Python's zoneinfo (an independent implementation).
 import { readFileSync } from 'fs'; import { execFileSync } from 'child_process'; import assert from 'assert';
 const src = n => readFileSync(new URL('../src/time/' + n, import.meta.url), 'utf8');
-const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES}')();
+const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths}')();
 const zones = [...new Set(L.CITIES.map(c => c.z))];
 const py = `
 import json,sys,random
@@ -30,4 +30,26 @@ const day = new Date(2026, 11, 24, 12); assert.equal(L.streak({ '2026-12-23': 5,
 // a time skipped by the clock change (New York, 14 March 2027, 02:30) moves forward to 03:30
 assert.equal(L.zoneParts(L.wallToInstant(2027, 3, 14, 2, 30, 'America/New_York'), 'America/New_York').hour, 3);
 assert.ok(L.ics('a,b;c\nd', 1.8e12, 60, 1.8e12).includes('SUMMARY:a\\,b\\;c\\nd'));
+// ages, date gaps and workdays, checked against Python (dateutil and a day-by-day count)
+const py2 = `
+import json,random
+from datetime import date,timedelta
+from dateutil.relativedelta import relativedelta as R
+random.seed(3);o=[]
+for i in range(3000):
+  a=date(1900,1,1)+timedelta(random.randrange(46000)); b=a+timedelta(random.randrange(0,36000 if i%2 else 900))
+  if i%7==0: a=date(random.choice(range(1904,2025,4)),2,29); b=max(a,b)
+  r=R(b,a); off=random.choice([(6,0),(5,6),(0,),(5,)])
+  w=sum((a+timedelta(k)).isoweekday()%7 not in off for k in range(min((b-a).days,800))) if (b-a).days<=800 else None
+  o.append([a.isoformat(),b.isoformat(),r.years,r.months,r.days,(b-a).days,off,w])
+print(json.dumps(o))`;
+let k = 0;
+for (const [a, b, y, m, d, n, off, w] of JSON.parse(execFileSync('python3', ['-c', py2], { maxBuffer: 1e8 }))) {
+  const A = L.toDay(a), B = L.toDay(b); assert.equal(B - A, n); assert.deepEqual(L.ymd(A, B), { y, m, d }, a + ' ' + b); if (w !== null) assert.equal(L.workdays(A, B, off), w, a + ' ' + b + ' ' + off); k++;
+}
+console.log(k, 'date checks');
+assert.ok(Number.isNaN(L.toDay('2026-02-30')));
+assert.equal(L.fromDay(L.nextBirthday(L.toDay('2000-02-29'), L.toDay('2026-12-24'))), '2027-02-28');
+assert.equal(L.nextBirthday(L.toDay('1990-12-24'), L.toDay('2026-12-24')), L.toDay('2026-12-24'));
+assert.deepEqual(L.planSteps(20, 10, 2), [['ready', 10, 1], ['work', 20, 1], ['rest', 10, 1], ['work', 20, 2]]);
 assert.deepEqual(bad, {}); console.log('all passed');

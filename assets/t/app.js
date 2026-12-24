@@ -42,7 +42,7 @@ function streak(days, today) {
 function icsStamp(ms) { return new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, ''); }
 function ics(title, start, mins, stamp) {
   const esc = s => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//mind-egypt.com//time//EN', 'BEGIN:VEVENT', 'UID:' + start + '-' + stamp + '@mind-egypt.com', 'DTSTAMP:' + icsStamp(stamp), 'DTSTART:' + icsStamp(start), 'DTEND:' + icsStamp(start + mins * 60000), 'SUMMARY:' + esc(title), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Time Tools//EN', 'BEGIN:VEVENT', 'UID:' + start + '-' + stamp + '@time-tools', 'DTSTAMP:' + icsStamp(stamp), 'DTSTART:' + icsStamp(start), 'DTEND:' + icsStamp(start + mins * 60000), 'SUMMARY:' + esc(title), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
 function readLink(hash) {
   const q = new URLSearchParams(hash.replace(/^#/, '')), t = Number(q.get('t'));
@@ -50,6 +50,27 @@ function readLink(hash) {
   return { t: t * 1000, n: (q.get('n') || '').slice(0, 60) };
 }
 function makeLink(ms, name) { const q = new URLSearchParams({ t: Math.round(ms / 1000) }); if (name) q.set('n', name.slice(0, 60)); return '#' + q; }
+// Calendar maths on plain dates (UTC day numbers, so clock changes never matter).
+const toDay = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); if (!m) return NaN; const t = Date.UTC(+m[1], m[2] - 1, +m[3]); return new Date(t).getUTCDate() === +m[3] ? t / 864e5 : NaN; };
+const fromDay = n => new Date(n * 864e5).toISOString().slice(0, 10);
+function addMonths(day, k) {
+  const d = new Date(day * 864e5), y = d.getUTCFullYear(), m = d.getUTCMonth() + k, last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Date.UTC(y, m, Math.min(d.getUTCDate(), last)) / 864e5;
+}
+function ymd(a, b) {
+  let k = 0; const A = new Date(a * 864e5), B = new Date(b * 864e5);
+  k = (B.getUTCFullYear() - A.getUTCFullYear()) * 12 + B.getUTCMonth() - A.getUTCMonth();
+  if (addMonths(a, k) > b) k--;
+  return { y: Math.floor(k / 12), m: k % 12, d: b - addMonths(a, k) };
+}
+function workdays(a, b, off) { // counts days in [a, b)
+  const n = b - a, full = Math.floor(n / 7); let c = full * (7 - off.length);
+  for (let i = a + full * 7; i < b; i++) if (!off.includes(new Date(i * 864e5).getUTCDay())) c++;
+  return c;
+}
+function nextBirthday(birth, today) { const y0 = new Date(today * 864e5).getUTCFullYear() - new Date(birth * 864e5).getUTCFullYear(); const t = addMonths(birth, y0 * 12); return t >= today ? t : addMonths(birth, (y0 + 1) * 12); }
+function nextAt(h, m, now) { const d = new Date(now); d.setHours(h, m, 0, 0); if (+d <= now) { d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); } return +d; }
+function planSteps(w, r, n) { const s = [['ready', 10, 1]]; for (let i = 1; i <= n; i++) { s.push(['work', w, i]); if (r && i < n) s.push(['rest', r, i]); } return s; }
 // zone|English|Arabic|country EN|country AR
 const CITIES = `Africa/Cairo|Cairo|القاهرة|Egypt|مصر
 Africa/Cairo|Alexandria|الإسكندرية|Egypt|مصر
@@ -172,9 +193,12 @@ Australia/Sydney|Sydney|سيدني|Australia|أستراليا
 Australia/Melbourne|Melbourne|ملبورن|Australia|أستراليا
 Pacific/Auckland|Auckland|أوكلاند|New Zealand|نيوزيلندا
 Etc/UTC|UTC|التوقيت العالمي||`.split('\n').map(l => { const [z, en, ar, cen, car] = l.split('|'); return { z, en, ar, cen, car }; });
-const AR = document.documentElement.lang === 'ar';
-const T = (ar, en) => AR ? ar : en;
-const LOC = AR ? 'ar-EG-u-nu-latn-ca-gregory' : 'en-GB';
+const S = window.STR, LANG = document.documentElement.lang, AR = LANG === 'ar';
+const t = (k, x) => S[k].replace('{x}', x);
+const LOC = { ar: 'ar-EG-u-nu-latn-ca-gregory', en: 'en-GB', pt: 'pt-BR' }[LANG] || LANG;
+const unit = (n, u) => new Intl.NumberFormat(LOC, { style: 'unit', unit: u, unitDisplay: 'long' }).format(n);
+const fnum = n => new Intl.NumberFormat(LOC).format(n);
+const SEP = AR ? '، ' : ', ';
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -183,9 +207,13 @@ const store = {
   set(k, v) { try { localStorage.setItem('time.' + k, JSON.stringify(v)); } catch {} }
 };
 const fdate = (ms, tz, o) => new Intl.DateTimeFormat(LOC, { timeZone: tz, ...(o || { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }).format(ms);
-const ftime = (ms, tz) => new Intl.DateTimeFormat(LOC, { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(ms);
-const cityName = c => AR ? c.ar : c.en;
-const country = c => (AR ? c.car : c.cen) || '';
+const opt = { sound: 's1', vol: 70, h12: new Intl.DateTimeFormat(navigator.language, { hour: 'numeric' }).resolvedOptions().hour12 !== false, ...store.get('opt', {}) };
+const setOpt = (k, v) => { opt[k] = v; store.set('opt', opt); };
+const ftime = (ms, tz) => new Intl.DateTimeFormat(LOC, { timeZone: tz, hour: 'numeric', minute: '2-digit', hourCycle: opt.h12 ? 'h12' : 'h23' }).format(ms);
+const cityName = c => AR ? c.ar : (window.NAMES || {})[c.en] || c.en;
+const CC = { Egypt: 'EG', 'Saudi Arabia': 'SA', UAE: 'AE', Kuwait: 'KW', Qatar: 'QA', Bahrain: 'BH', Oman: 'OM', Yemen: 'YE', Iraq: 'IQ', Jordan: 'JO', Lebanon: 'LB', Syria: 'SY', Palestine: 'PS', Sudan: 'SD', Libya: 'LY', Tunisia: 'TN', Algeria: 'DZ', Morocco: 'MA', Mauritania: 'MR', Somalia: 'SO', 'United Kingdom': 'GB', Ireland: 'IE', France: 'FR', Germany: 'DE', Netherlands: 'NL', Belgium: 'BE', Switzerland: 'CH', Austria: 'AT', Italy: 'IT', Spain: 'ES', Portugal: 'PT', Greece: 'GR', Turkey: 'TR', Sweden: 'SE', Norway: 'NO', Denmark: 'DK', Finland: 'FI', Poland: 'PL', Czechia: 'CZ', Hungary: 'HU', Romania: 'RO', Ukraine: 'UA', Russia: 'RU', 'United States': 'US', Canada: 'CA', Mexico: 'MX', Colombia: 'CO', Peru: 'PE', Chile: 'CL', Brazil: 'BR', Argentina: 'AR', Nigeria: 'NG', Ghana: 'GH', Senegal: 'SN', Kenya: 'KE', Ethiopia: 'ET', 'South Africa': 'ZA', Iran: 'IR', Afghanistan: 'AF', Pakistan: 'PK', India: 'IN', Nepal: 'NP', 'Sri Lanka': 'LK', Bangladesh: 'BD', Uzbekistan: 'UZ', Thailand: 'TH', Vietnam: 'VN', Indonesia: 'ID', Malaysia: 'MY', Singapore: 'SG', Philippines: 'PH', China: 'CN', 'South Korea': 'KR', Japan: 'JP', Australia: 'AU', 'New Zealand': 'NZ' };
+const regions = LANG === 'en' || AR ? null : new Intl.DisplayNames(LOC, { type: 'region' });
+const country = c => AR ? c.car : !c.cen ? '' : regions && CC[c.cen] ? regions.of(CC[c.cen]) : c.cen;
 const hereName = () => { const c = CITIES.find(c => c.z === HERE); return c ? cityName(c) : HERE.split('/').pop().replace(/_/g, ' '); };
 
 function num(node, text) {
@@ -193,6 +221,13 @@ function num(node, text) {
   node.dataset.v = text;
   node.replaceChildren(...[...text].map(ch => el('i', { textContent: ch, className: /\d/.test(ch) ? '' : 'c' })));
 }
+// Time of day, in the visitor's 12- or 24-hour choice.
+function clockOn(node, h, m) {
+  const txt = (opt.h12 ? String(h % 12 || 12) : pad(h)) + ':' + pad(m), ap = opt.h12 ? new Intl.DateTimeFormat(LOC, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatToParts(Date.UTC(2020, 0, 1, h)).find(p => p.type === 'dayPeriod')?.value || (h < 12 ? 'AM' : 'PM') : '';
+  if (node.dataset.v === txt + ap) return;
+  num(node, txt); node.dataset.v = txt + ap; if (ap) node.append(el('small', { textContent: ap }));
+}
+const clockEl = (h, m) => { const n = el('span', { className: 'num' }); clockOn(n, h, m); return n; };
 const numEl = (text, cls = '') => { const n = el('span', { className: 'num ' + cls }); num(n, text); return n; };
 
 const SKY = [[5, '#0b1533', '#1f3166'], [7, '#2b2f6b', '#a84d66'], [10, '#1d5f9e', '#3377a8'], [16, '#1565ac', '#2776b6'], [18, '#1f5a94', '#9a5a35'], [20, '#3a2a66', '#a84a45'], [24, '#101a3e', '#27356f']];
@@ -210,8 +245,8 @@ function toast(msg) {
   t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500);
 }
 async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast(T('اتنسخ اللينك', 'Link copied')); }
-  catch { prompt(T('انسخ اللينك:', 'Copy the link:'), text); }
+  try { await navigator.clipboard.writeText(text); toast(S.copied); }
+  catch { prompt(S.copyIt, text); }
 }
 async function share(title, url) {
   if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -230,16 +265,20 @@ function ticker(fn, ms) {
 
 let ac, ringT, ringStop = 0;
 function unlock() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch {} }
-function beep(n = 3) {
+const SOUNDS = { s1: ['triangle', [880, 880, 880], .22, .18, 1], s2: ['sine', [1319, 1047], .45, .9, 1.4], s3: ['sine', [523, 659, 784], .28, .4, .7], s4: ['square', [988, 1319, 988, 1319], .14, .12, 1] };
+function beep(count) {
   if (!ac) return;
-  for (let i = 0; i < n; i++) {
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .22;
-    o.frequency.value = 880; o.type = 'triangle';
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .18);
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .2);
-  }
+  const [type, notes, gap, len, gain] = SOUNDS[opt.sound] || SOUNDS.s1, v = opt.vol / 100 * .5 * gain;
+  if (v <= 0) return;
+  notes.slice(0, count).forEach((f, i) => {
+    const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + i * gap;
+    o.frequency.value = f; o.type = type;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .01); g.gain.exponentialRampToValueAtTime(.001, at + len);
+    o.connect(g).connect(ac.destination); o.start(at); o.stop(at + len + .02);
+  });
 }
-function ring() { if (ringT) return; ringStop = Date.now() + 60000; const go = () => { if (Date.now() > ringStop) return hush(); beep(); try { navigator.vibrate?.([200, 100, 200]); } catch {} }; go(); ringT = setInterval(go, 1200); }
+const buzz = p => { if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(p); } catch {} };
+function ring() { if (ringT) return; ringStop = Date.now() + 60000; const go = () => { if (Date.now() > ringStop) return hush(); beep(); buzz([200, 100, 200]); }; go(); ringT = setInterval(go, 1500); }
 function hush() { clearInterval(ringT); ringT = 0; }
 
 let lock;
@@ -248,7 +287,7 @@ async function wake(on) {
 }
 function fullscreen(stage, btn) {
   const on = () => stage.classList.contains('full');
-  const set = v => { stage.classList.toggle('full', v); btn.textContent = v ? T('تصغير', 'Exit full screen') : T('ملء الشاشة', 'Full screen'); };
+  const set = v => { stage.classList.toggle('full', v); btn.textContent = v ? S.unfull : S.full; };
   btn.onclick = async () => {
     if (on()) { set(false); if (document.fullscreenElement) document.exitFullscreen(); return; }
     set(true); try { await document.documentElement.requestFullscreen?.(); } catch {}
@@ -261,109 +300,123 @@ function cityPicker(input, box, onPick) {
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
   const show = () => {
     const q = norm(input.value.trim()); box.replaceChildren(); box.hidden = !q; if (!q) return;
-    const score = c => [c.en, c.ar].some(s => norm(s).startsWith(q)) ? 0 : [c.en, c.ar, c.cen, c.car].some(s => s && norm(s).includes(q)) ? 1 : 9;
+    const score = c => [c.en, c.ar, cityName(c)].some(s => norm(s).startsWith(q)) ? 0 : [c.en, c.ar, c.cen, c.car, cityName(c), country(c)].some(s => s && norm(s).includes(q)) ? 1 : 9;
     const hits = CITIES.map((c, i) => [score(c), i, c]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 6);
-    if (!hits.length) box.append(el('p', { className: 'note', style: 'margin:0;padding:10px 14px', textContent: T('مالقيناش المدينة دي. جرّب أكبر مدينة قريبة منها.', 'No match. Try the nearest big city.') }));
-    for (const [, , c] of hits) box.append(el('button', { type: 'button', textContent: cityName(c) + (country(c) ? T('، ', ', ') + country(c) : ''), onclick: () => { input.value = ''; box.hidden = true; onPick(c); } }));
+    if (!hits.length) box.append(el('p', { className: 'note', style: 'margin:0;padding:10px 14px', textContent: S.noMatch }));
+    for (const [, , c] of hits) box.append(el('button', { type: 'button', textContent: cityName(c) + (country(c) ? SEP + country(c) : ''), onclick: () => { input.value = ''; box.hidden = true; onPick(c); } }));
   };
   input.addEventListener('input', show);
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('button', box)?.click(); } });
 }
 function diffText(ms, tz) {
   const m = offsetMin(ms, tz) - offsetMin(ms, HERE);
-  if (!m) return T('نفس توقيتك', 'same time as you');
-  const a = Math.abs(m), h = Math.floor(a / 60), r = a % 60, n = h + (r ? ':' + pad(r) : '');
-  const u = r ? n + ' ساعة' : h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : n + (h <= 10 ? ' ساعات' : ' ساعة');
-  return AR ? (m > 0 ? 'متقدمة عنك ' : 'متأخرة عنك ') + u : n + (n === '1' ? ' hour ' : ' hours ') + (m > 0 ? 'ahead' : 'behind');
+  if (!m) return S.same;
+  const h = Math.floor(Math.abs(m) / 60), r = Math.abs(m) % 60;
+  return t(m > 0 ? 'ahead' : 'behind', [h && unit(h, 'hour'), r && unit(r, 'minute')].filter(Boolean).join(' '));
 }
-function dayText(ms, tz) { const d = dayDiff(ms, HERE, tz); return d > 0 ? T('بكرة', 'tomorrow') : d < 0 ? T('امبارح', 'yesterday') : T('النهارده', 'today'); }
+const dayText = (ms, tz) => new Intl.RelativeTimeFormat(LOC, { numeric: 'auto' }).format(dayDiff(ms, HERE, tz), 'day');
 function cityRow(c, ms, extra, onRemove) {
   const p = zoneParts(ms, c.z);
-  const li = el('li', { className: 'city' }, el('div', {}, el('b', { textContent: cityName(c) }), el('small', { textContent: extra })), numEl(pad(p.hour) + ':' + pad(p.minute)));
+  const li = el('li', { className: 'city' }, el('div', {}, el('b', { textContent: cityName(c) }), el('small', { textContent: extra })), clockEl(p.hour, p.minute));
   li.style.setProperty('--sky', skyCss(p.hour));
-  if (onRemove) { const b = el('button', { className: 'x', type: 'button', textContent: '×', onclick: onRemove }); b.setAttribute('aria-label', T('شيل ', 'Remove ') + cityName(c)); li.append(b); }
+  if (onRemove) { const b = el('button', { className: 'x', type: 'button', textContent: '×', onclick: onRemove }); b.setAttribute('aria-label', t('remove', cityName(c))); li.append(b); }
   return li;
 }
 const inputsToMs = (d, t, tz) => { const [y, m, dd] = d.split('-').map(Number), [h, mi] = t.split(':').map(Number); return y && dd && Number.isFinite(h) ? wallToInstant(y, m, dd, h, mi, tz) : NaN; };
 
+
+// Draws a 1080x1080 picture and downloads it.
+async function saveCard(file, hour, title, big, sub, foot) {
+  const c = el('canvas', { width: 1080, height: 1080 }), x = c.getContext('2d'), s = skyAt(hour), g = x.createLinearGradient(0, 0, 0, 1080);
+  await Promise.all(['م', '1', 'ş'].map(ch => document.fonts.load('600 80px Readex', ch))).catch(() => {});
+  g.addColorStop(0, s[1]); g.addColorStop(1, s[2]); x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.direction = AR ? 'rtl' : 'ltr';
+  const font = (w, z) => x.font = `${w} ${z}px Readex, Tahoma, sans-serif`;
+  font(600, 74); const lines = [''];
+  for (const w of title.split(/\s+/)) { const n = (lines.at(-1) + ' ' + w).trim(); if (x.measureText(n).width > 920 && lines.at(-1)) lines.push(w); else lines[lines.length - 1] = n; }
+  lines.slice(0, 3).forEach((l, i) => x.fillText(l, 540, 210 + i * 100, 960));
+  let z = 300; do font(500, z); while (x.measureText(big).width > 960 && (z -= 10) > 60); x.fillText(big, 540, 740);
+  font(500, 54); x.fillText(sub, 540, 850, 960); font(400, 40); x.fillText(foot, 540, 950, 960);
+  c.toBlob(b => { const a = el('a', { href: URL.createObjectURL(b), download: file }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(S.imgSaved); });
+}
+function options() {
+  const snd = $('#oSound'), vol = $('#oVol'), h = $('#oH12');
+  if (snd) { snd.value = opt.sound; vol.value = opt.vol; snd.onchange = () => { setOpt('sound', snd.value); unlock(); beep(); }; vol.onchange = () => { setOpt('vol', +vol.value); unlock(); beep(); }; $('#oTest').onclick = () => { unlock(); beep(); }; }
+  if (h) { h.value = opt.h12 ? '12' : '24'; h.onchange = () => { setOpt('h12', h.value === '12'); location.reload(); }; }
+}
+const setTitle = (v, name, base) => document.title = v ? v + ' · ' + name : base;
+const BASE = document.title;
+
 const PAGES = {
   home() {
-    const n = $('#clock');
-    ticker(() => { const d = new Date(); num(n, pad(d.getHours()) + ':' + pad(d.getMinutes())); $('#date').textContent = fdate(+d, HERE); }, 1000);
-    $('#where').textContent = T('بتوقيت ', 'Time zone: ') + (AR ? hereName() : HERE.replace(/_/g, ' '));
+    ticker(() => { const d = new Date(); clockOn($('#clock'), d.getHours(), d.getMinutes()); $('#date').textContent = fdate(+d, HERE); }, 1000);
+    $('#where').textContent = t('inZone', hereName());
   },
 
   timer() {
-    const stage = $('.stage'), big = $('#big'), main = $('#main'), list = $('#more');
+    const stage = $('.stage'), big = $('#big'), list = $('#more');
     const fresh = (dur, name = '') => ({ id: Date.now() + Math.random(), dur, left: dur, end: 0, rang: false, name });
     let ts = store.get('timers', null);
     if (!Array.isArray(ts) || !ts.length) ts = [fresh(300000)];
     const q = Number(new URLSearchParams(location.hash.slice(1)).get('m'));
     if (q > 0 && q < 1440) { if (!ts[0].end) ts[0] = fresh(q * 60000); else ts.push(fresh(q * 60000)); history.replaceState(null, '', location.pathname); }
-    const save = () => store.set('timers', ts);
-    const left = t => t.end ? t.end - Date.now() : t.left;
-    const label = t => t.rang ? T('وقّف الصوت', 'Stop') : t.end ? T('إيقاف مؤقت', 'Pause') : t.left < t.dur ? T('كمّل', 'Resume') : T('ابدأ', 'Start');
-    const quiet = () => { if (!ts.some(t => t.rang)) hush(); };
-    function toggle(t) {
+    const save = () => store.set('timers', ts), left = o => o.end ? o.end - Date.now() : o.left;
+    const label = o => o.rang ? S.stopSound : o.end ? S.pause : o.left < o.dur ? S.resume : S.start;
+    const quiet = () => { if (!ts.some(o => o.rang)) hush(); };
+    function toggle(o) {
       unlock();
-      if (t.rang) { t.rang = false; t.left = t.dur; t.end = 0; quiet(); }
-      else if (t.end) { t.left = Math.max(0, left(t)); t.end = 0; }
-      else if (t.left > 0) t.end = Date.now() + t.left;
+      if (o.rang) { o.rang = false; o.left = o.dur; o.end = 0; quiet(); }
+      else if (o.end) { o.left = Math.max(0, left(o)); o.end = 0; }
+      else if (o.left > 0) o.end = Date.now() + o.left;
       save(); draw();
     }
-    function reset(t) { t.rang = false; t.end = 0; t.left = t.dur; quiet(); save(); draw(); }
     function draw() {
       const m = ts[0], txt = clock(left(m));
       num(big, txt); big.classList.toggle('long', txt.length > 5); big.classList.toggle('ringing', m.rang);
       $('#go').textContent = label(m); $('#reset').disabled = !m.end && !m.rang && m.left === m.dur;
-      main.textContent = m.rang ? T('الوقت خلص', 'Time is up') : m.name || '';
-      const key = ts.slice(1).map(t => t.id + label(t)).join();
+      $('#main').textContent = m.rang ? S.timeUp : m.name || '';
+      const key = ts.slice(1).map(o => o.id + label(o)).join();
       if (list.dataset.k !== key) {
         list.dataset.k = key;
-        list.replaceChildren(...ts.slice(1).map(t => {
-          const x = el('button', { className: 'x', type: 'button', textContent: '×', onclick: () => { ts = ts.filter(o => o !== t); quiet(); save(); draw(); } }); x.setAttribute('aria-label', T('امسح التايمر', 'Remove timer'));
-          return el('li', { className: 't-item' }, el('div', {}, el('span', { className: 'name', textContent: t.name || T('تايمر ', 'Timer ') + clock(t.dur) }), numEl(clock(left(t)))), el('button', { className: 'btn ghost', type: 'button', textContent: label(t), onclick: () => toggle(t) }), x);
+        list.replaceChildren(...ts.slice(1).map(o => {
+          const name = o.name || S.tabTimer + ' ' + clock(o.dur), x = el('button', { className: 'x', type: 'button', textContent: '×', onclick: () => { ts = ts.filter(k => k !== o); quiet(); save(); draw(); } }); x.setAttribute('aria-label', t('remove', name));
+          return el('li', { className: 't-item' }, el('div', {}, el('span', { className: 'name', textContent: name }), numEl(clock(left(o)))), el('button', { className: 'btn ghost', type: 'button', textContent: label(o), onclick: () => toggle(o) }), x);
         }));
-      } else ts.slice(1).forEach((t, i) => { const n = $('.num', list.children[i]); num(n, clock(left(t))); n.classList.toggle('ringing', t.rang); });
-      const run = ts.filter(t => t.end || t.rang).sort((a, b) => left(a) - left(b))[0];
-      document.title = run ? (run.rang ? T('الوقت خلص', 'Time is up') : clock(left(run))) + ' · ' + T('تايمر', 'Timer') : TITLE;
-      wake(!!run);
+      } else ts.slice(1).forEach((o, i) => { const n = $('.num', list.children[i]); num(n, clock(left(o))); n.classList.toggle('ringing', o.rang); });
+      const run = ts.filter(o => o.end || o.rang).sort((a, b) => left(a) - left(b))[0];
+      setTitle(run && (run.rang ? S.timeUp : clock(left(run))), S.tabTimer, BASE); wake(!!run);
     }
-    const TITLE = document.title;
-    $('#go').onclick = () => toggle(ts[0]); $('#reset').onclick = () => reset(ts[0]);
+    $('#go').onclick = () => toggle(ts[0]);
+    $('#reset').onclick = () => { const o = ts[0]; o.rang = false; o.end = 0; o.left = o.dur; quiet(); save(); draw(); };
     const read = () => ['#h', '#m', '#s'].reduce((a, k, i) => a + Math.max(0, Math.floor(+$(k).value || 0)) * [3600, 60, 1][i], 0) * 1000;
     const fail = m => { $('#err').textContent = m || ''; $('#err').hidden = !m; };
-    const valid = ms => { if (ms < 1000 || ms > 359999000) { fail(T('اكتب مدة من ثانية لحد 99 ساعة.', 'Enter a length from 1 second to 99 hours.')); return false; } fail(); return true; };
-    document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { ts[0] = fresh(b.dataset.min * 60000, ''); quiet(); save(); toggle(ts[0]); stage.scrollIntoView({ block: 'start' }); });
+    document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { ts[0] = fresh(b.dataset.min * 60000); quiet(); save(); toggle(ts[0]); stage.scrollIntoView({ block: 'start' }); });
     $('#set').onsubmit = e => {
-      e.preventDefault(); const ms = read(); if (!valid(ms)) return;
-      const t = fresh(ms, $('#name').value.trim());
-      if (e.submitter?.id === 'add') { if (ts.length > 9) return fail(T('عندك 10 تايمرات بالفعل. امسح واحد الأول.', 'You already have 10 timers. Remove one first.')); ts.push(t); } else { ts[0] = t; stage.scrollIntoView({ block: 'start' }); }
-      quiet(); save(); toggle(t); $('#name').value = '';
+      e.preventDefault(); const ms = read(); if (ms < 1000 || ms > 359999000) return fail(S.badLen); fail();
+      const o = fresh(ms, $('#name').value.trim());
+      if (e.submitter?.id === 'add') { if (ts.length > 9) return fail(S.tooMany); ts.push(o); } else { ts[0] = o; stage.scrollIntoView({ block: 'start' }); }
+      quiet(); save(); toggle(o); $('#name').value = '';
     };
     fullscreen(stage, $('#full'));
-    document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|BUTTON|A|SUMMARY/.test(e.target.tagName)) { e.preventDefault(); toggle(ts[0]); } });
-    ticker(() => { let hit = false; for (const t of ts) if (t.end && t.end <= Date.now()) { t.end = 0; t.left = 0; t.rang = true; hit = true; } if (hit) { save(); ring(); } draw(); }, 200);
+    document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|BUTTON|A|SUMMARY|SELECT/.test(e.target.tagName)) { e.preventDefault(); toggle(ts[0]); } });
+    ticker(() => { let hit = false; for (const o of ts) if (o.end && o.end <= Date.now()) { o.end = 0; o.left = 0; o.rang = true; hit = true; } if (hit) { save(); ring(); } draw(); }, 200);
     // stopwatch
     let sw = store.get('sw', { start: 0, acc: 0, laps: [] });
-    const el2 = () => sw.acc + (sw.start ? Date.now() - sw.start : 0);
+    const run = () => sw.acc + (sw.start ? Date.now() - sw.start : 0);
     const f = ms => { const x = Math.floor(ms / 1000); return (x >= 3600 ? Math.floor(x / 3600) + ':' : '') + pad(Math.floor(x / 60) % 60) + ':' + pad(x % 60) + '.' + Math.floor(ms % 1000 / 100); };
-    const sdraw = () => { num($('#sw'), f(el2())); $('#sgo').textContent = sw.start ? T('إيقاف', 'Stop') : el2() ? T('كمّل', 'Resume') : T('ابدأ', 'Start'); $('#slap').textContent = sw.start ? T('لفة', 'Lap') : T('من الأول', 'Reset'); $('#slap').disabled = !el2(); };
-    const laps = () => $('#laps').replaceChildren(...sw.laps.map((l, i) => el('li', { className: 't-item' }, el('div', {}, el('span', { className: 'name', textContent: T('لفة ', 'Lap ') + (i + 1) })), numEl(f(l - (sw.laps[i - 1] || 0))))).reverse());
-    $('#sgo').onclick = () => { if (sw.start) { sw.acc = el2(); sw.start = 0; } else sw.start = Date.now(); store.set('sw', sw); sdraw(); };
-    $('#slap').onclick = () => { if (sw.start) sw.laps.push(el2()); else sw = { start: 0, acc: 0, laps: [] }; store.set('sw', sw); laps(); sdraw(); };
+    const sdraw = () => { num($('#sw'), f(run())); $('#sgo').textContent = sw.start ? S.stop : run() ? S.resume : S.start; $('#slap').textContent = sw.start ? S.lap : S.reset; $('#slap').disabled = !run(); };
+    const laps = () => $('#laps').replaceChildren(...sw.laps.map((l, i) => el('li', { className: 't-item' }, el('div', {}, el('span', { className: 'name', textContent: S.lap + ' ' + (i + 1) })), numEl(f(l - (sw.laps[i - 1] || 0))))).reverse());
+    $('#sgo').onclick = () => { if (sw.start) { sw.acc = run(); sw.start = 0; } else sw.start = Date.now(); store.set('sw', sw); sdraw(); };
+    $('#slap').onclick = () => { if (sw.start) sw.laps.push(run()); else sw = { start: 0, acc: 0, laps: [] }; store.set('sw', sw); laps(); sdraw(); };
     laps(); setInterval(() => { if (sw.start) sdraw(); }, 100); sdraw();
   },
 
   focus() {
-    const def = { f: 25, b: 5, l: 15 };
-    let cfg = { ...def, ...store.get('focusCfg', {}) }, st = store.get('focus', null), days = store.get('focusDays', {});
-    const len = k => cfg[k] * 60000;
+    const cfg = { f: 25, b: 5, l: 15, ...store.get('focusCfg', {}) }; let st = store.get('focus', null), days = store.get('focusDays', {}), ringing = false;
+    const len = k => cfg[k] * 60000, names = { f: S.focus, b: S.short, l: S.long };
     if (!st || !'fbl'.includes(st.k)) st = { k: 'f', left: len('f'), dur: len('f'), end: 0, n: 0 };
-    const names = { f: T('تركيز', 'Focus'), b: T('راحة قصيرة', 'Short break'), l: T('راحة طويلة', 'Long break') };
-    const TITLE = document.title, save = () => store.set('focus', st), left = () => st.end ? st.end - Date.now() : st.left;
+    const save = () => store.set('focus', st), left = () => st.end ? st.end - Date.now() : st.left;
     const phase = k => { st.k = k; st.dur = st.left = len(k); st.end = 0; };
-    let ringing = false;
     function finish(at) {
       if (st.k === 'f') { const k = dayKey(at); days[k] = (days[k] || 0) + Math.round(st.dur / 60000); store.set('focusDays', days); st.n++; phase(st.n % 4 ? 'b' : 'l'); } else phase('f');
       save(); hist();
@@ -372,99 +425,170 @@ const PAGES = {
       const now = Date.now(), week = [...Array(7)].map((_, i) => { const d = new Date(now); d.setDate(d.getDate() - 6 + i); return d; }), v = week.map(d => days[dayKey(d)] || 0), max = Math.max(...v, 1);
       $('#today').textContent = v[6]; $('#streak').textContent = streak(days, now); $('#week').textContent = v.reduce((a, b) => a + b, 0);
       $('#bars').replaceChildren(...week.map((d, i) => { const bar = el('i'); bar.style.height = v[i] / max * 70 + '%'; return el('div', {}, String(v[i] || ''), bar, fdate(+d, HERE, { weekday: 'short' })); }));
-      $('#bars').setAttribute('aria-label', week.map((d, i) => fdate(+d, HERE, { weekday: 'long' }) + ': ' + v[i]).join(T('، ', ', ')));
+      $('#bars').setAttribute('aria-label', week.map((d, i) => fdate(+d, HERE, { weekday: 'long' }) + ': ' + v[i]).join(SEP));
     }
     function draw() {
-      num($('#big'), clock(left())); $('#big').classList.toggle('long', clock(left()).length > 5); $('#phase').textContent = ringing ? T('خلصت! الجاي: ', 'Done! Next: ') + names[st.k] : names[st.k];
-      $('#go').textContent = st.end ? T('إيقاف مؤقت', 'Pause') : st.left < st.dur ? T('كمّل', 'Resume') : T('ابدأ', 'Start');
+      const c = clock(left()); num($('#big'), c); $('#big').classList.toggle('long', c.length > 5); $('#phase').textContent = ringing ? t('doneNext', names[st.k]) : names[st.k];
+      $('#go').textContent = st.end ? S.pause : st.left < st.dur ? S.resume : S.start;
       [...$('#dots').children].forEach((d, i) => d.classList.toggle('on', i < (st.k === 'l' ? 4 : st.n % 4)));
-      document.title = st.end ? clock(left()) + ' · ' + names[st.k] : TITLE; wake(!!st.end);
+      setTitle(st.end && c, names[st.k], BASE); wake(!!st.end);
     }
     $('#go').onclick = () => { unlock(); hush(); ringing = false; if (st.end) { st.left = Math.max(0, left()); st.end = 0; } else st.end = Date.now() + st.left; save(); draw(); };
     $('#skip').onclick = () => { hush(); ringing = false; phase(st.k === 'f' ? 'b' : 'f'); save(); draw(); };
-    for (const k of 'fbl') { const i = $('#c' + k); i.value = cfg[k]; i.onchange = () => { const v = Math.round(+i.value); if (!(v >= 1 && v <= 180)) { i.value = cfg[k]; return toast(T('اكتب رقم من 1 لـ180 دقيقة.', 'Enter 1 to 180 minutes.')); } cfg[k] = v; i.value = v; store.set('focusCfg', cfg); if (st.k === k && !st.end && st.left === st.dur) phase(k); save(); draw(); }; }
-    $('#wipe').onclick = () => { if (confirm(T('تمسح كل سجل المذاكرة من الجهاز ده؟', 'Delete all focus history on this device?'))) { days = {}; store.set('focusDays', days); hist(); } };
+    for (const k of 'fbl') { const i = $('#c' + k); i.value = cfg[k]; i.onchange = () => { const v = Math.round(+i.value); if (!(v >= 1 && v <= 180)) { i.value = cfg[k]; return toast(S.bad180); } const same = st.k === k && !st.end && st.left === st.dur; cfg[k] = i.value = v; store.set('focusCfg', cfg); if (same) phase(k); save(); draw(); }; }
+    $('#wipe').onclick = () => { if (confirm(S.wipeQ)) { days = {}; store.set('focusDays', days); hist(); } };
     fullscreen($('.stage'), $('#full')); hist();
     ticker(() => { if (st.end && st.end <= Date.now()) { finish(st.end); ringing = true; ring(); } draw(); }, 200);
   },
 
+  alarm() {
+    let as = store.get('alarms', []), ringing = null; if (!Array.isArray(as)) as = [];
+    // An alarm whose time passed while the page was closed is switched off, not rung late.
+    as.forEach(a => { if (a.at && a.at < Date.now() - 60000) a.at = 0; });
+    const save = () => store.set('alarms', as);
+    function draw() {
+      const next = as.filter(a => a.at).sort((a, b) => a.at - b.at)[0], now = new Date();
+      clockOn($('#big'), now.getHours(), now.getMinutes()); $('#big').classList.toggle('ringing', !!ringing);
+      $('#next').textContent = ringing ? ringing.name || S.timeUp : next ? S.nextAlarm + ': ' + ftime(next.at, HERE) + ' (' + dayText2(next.at) + ')' : S.noAlarm;
+      $('#acts').hidden = !ringing; setTitle(ringing ? S.timeUp : next && ftime(next.at, HERE), S.tabAlarm, BASE); wake(!!next || !!ringing);
+    }
+    const dayText2 = ms => new Intl.RelativeTimeFormat(LOC, { numeric: 'auto' }).format((Date.parse(dayKey(ms)) - Date.parse(dayKey(Date.now()))) / 864e5, 'day');
+    function rows() {
+      $('#list').replaceChildren(...as.map(a => {
+        const cb = el('input', { type: 'checkbox', checked: !!a.at, onchange: () => { unlock(); a.at = cb.checked ? nextAt(a.h, a.m, Date.now()) : 0; save(); draw(); } }), name = a.name || S.tabAlarm;
+        cb.setAttribute('aria-label', name + ' ' + pad(a.h) + ':' + pad(a.m));
+        const x = el('button', { className: 'x', type: 'button', textContent: '×', onclick: () => { as = as.filter(o => o !== a); if (ringing === a) { ringing = null; hush(); } save(); rows(); draw(); } }); x.setAttribute('aria-label', t('remove', name));
+        return el('li', { className: 't-item' }, cb, el('div', {}, clockEl(a.h, a.m), el('span', { className: 'name', textContent: a.name || '' })), x);
+      }));
+    }
+    $('#set').onsubmit = e => {
+      e.preventDefault(); const [h, m] = $('#tm').value.split(':').map(Number); if (!Number.isFinite(h)) return toast(S.pickDate);
+      if (as.length > 9) return toast(S.tooMany); unlock();
+      as.push({ h, m, name: $('#name').value.trim(), at: nextAt(h, m, Date.now()) }); $('#name').value = ''; save(); rows(); draw(); $('.stage').scrollIntoView({ block: 'start' });
+    };
+    const end = snooze => { hush(); if (ringing && snooze) ringing.at = Date.now() + 300000; ringing = null; save(); rows(); draw(); };
+    $('#stop').onclick = () => end(false); $('#snooze').onclick = () => end(true);
+    const soon = new Date(Date.now() + 36e5); $('#tm').value = pad(soon.getHours()) + ':00';
+    rows(); fullscreen($('.stage'), $('#full'));
+    ticker(() => { const hit = as.find(a => a.at && a.at <= Date.now()); if (hit) { hit.at = 0; ringing = hit; save(); rows(); hush(); ring(); } draw(); }, 500);
+  },
+
+  workout() {
+    const cfg = { w: 40, r: 20, n: 8, ...store.get('workout', {}) }; let steps, i, end, left, beeped, done;
+    const color = { ready: 7, work: 19, rest: 12 }, stage = $('.stage');
+    const load = () => { steps = planSteps(cfg.w, cfg.r, cfg.n); i = 0; end = 0; left = steps[0][1] * 1000; beeped = 99; done = false; const s = steps.reduce((a, x) => a + x[1], 0); $('#total').textContent = t('total', clock(s * 1000)); document.querySelectorAll('[data-plan]').forEach(b => b.setAttribute('aria-pressed', b.dataset.plan === [cfg.w, cfg.r, cfg.n].join('-'))); draw(); };
+    function draw() {
+      const [k, , r] = steps[i], ms = done ? 0 : end ? end - Date.now() : left, c = clock(ms);
+      num($('#big'), c); $('#phase').textContent = done ? S.finished : S[k]; $('#round').textContent = t('round', r + ' / ' + cfg.n);
+      $('#go').textContent = done ? S.start : end ? S.pause : i || left < steps[0][1] * 1000 ? S.resume : S.start; $('#reset').disabled = !done && !end && !i && left === steps[0][1] * 1000;
+      stage.style.setProperty('--sky', skyCss(color[k] - (k === 'ready' ? 1 : 0))); setTitle(end && c, done ? S.finished : S[k], BASE); wake(!!end);
+    }
+    $('#go').onclick = () => { unlock(); if (done) load(); if (end) { left = Math.max(0, end - Date.now()); end = 0; } else end = Date.now() + left; draw(); };
+    $('#reset').onclick = load;
+    document.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { [cfg.w, cfg.r, cfg.n] = b.dataset.plan.split('-').map(Number); fill(); store.set('workout', cfg); load(); stage.scrollIntoView({ block: 'start' }); });
+    const fill = () => { for (const k of 'wrn') $('#c' + k).value = cfg[k]; };
+    for (const k of 'wrn') $('#c' + k).onchange = e => { const v = Math.round(+e.target.value), min = k === 'r' ? 0 : 1, max = k === 'n' ? 99 : 3600; if (v >= min && v <= max && e.target.value !== '') { cfg[k] = v; store.set('workout', cfg); load(); } else toast(min + '–' + max); fill(); };
+    fill(); load(); fullscreen(stage, $('#full'));
+    ticker(() => {
+      if (!end) return;
+      while (end && end <= Date.now()) { if (++i >= steps.length) { i = steps.length - 1; end = 0; done = true; beep(); buzz([300, 100, 300]); } else { end += steps[i][1] * 1000; beeped = 99; if (end > Date.now()) { beep(); buzz(200); } } }
+      const s = Math.ceil((end - Date.now()) / 1000); if (end && s <= 3 && s < beeped) { beeped = s; if (steps[i][1] > 5) beep(1); }
+      draw();
+    }, 100);
+  },
+
   world() {
-    const byName = n => CITIES.find(c => c.en === n);
-    let names = store.get('cities', null);
-    if (!Array.isArray(names)) names = ['Cairo', 'Riyadh', 'Dubai', 'London', 'New York'];
-    let shift = 0;
-    const s = $('#shift');
+    const byName = n => CITIES.find(c => c.en === n); let names = store.get('cities', null), shift = 0; const s = $('#shift');
+    if (!Array.isArray(names)) names = { ar: ['Cairo', 'Riyadh', 'Dubai', 'London', 'New York'], es: ['Madrid', 'Mexico City', 'Bogota', 'Buenos Aires', 'New York'], fr: ['Paris', 'Montreal', 'Casablanca', 'London', 'New York'], de: ['Berlin', 'London', 'New York', 'Dubai', 'Tokyo'], pt: ['Sao Paulo', 'Lisbon', 'London', 'New York', 'Tokyo'], tr: ['Istanbul', 'Berlin', 'London', 'New York', 'Dubai'], id: ['Jakarta', 'Singapore', 'Tokyo', 'London', 'New York'] }[LANG] || ['London', 'New York', 'Los Angeles', 'Dubai', 'Tokyo'];
     const draw = () => {
-      const now = Date.now() + shift * 60000, p = zoneParts(now, HERE);
-      num($('#clock'), pad(p.hour) + ':' + pad(p.minute)); $('#date').textContent = fdate(now, HERE);
-      $('#shiftText').textContent = shift ? (shift > 0 ? T('بعد ', 'In ') : T('قبل ', '')) + clock(Math.abs(shift) * 60000).slice(0, -3).replace(/^(\d+)$/, '0:$1') + T(' ساعة من دلوقتي', shift > 0 ? ' hours' : ' hours ago') : T('دلوقتي', 'Now');
-      $('#now').hidden = !shift;
-      $('#cities').replaceChildren(...names.map(byName).filter(Boolean).map(c => cityRow(c, now, dayText(now, c.z) + T('، ', ', ') + diffText(now, c.z), () => { names = names.filter(n => n !== c.en); store.set('cities', names); draw(); })));
+      const now = Date.now() + shift * 60000, p = zoneParts(now, HERE), a = Math.abs(shift);
+      clockOn($('#clock'), p.hour, p.minute); $('#date').textContent = fdate(now, HERE);
+      $('#shiftText').textContent = shift ? (shift > 0 ? '+' : '−') + Math.floor(a / 60) + ':' + pad(a % 60) : S.now; $('#now').hidden = !shift;
+      $('#cities').replaceChildren(...names.map(byName).filter(Boolean).map(c => cityRow(c, now, dayText(now, c.z) + SEP + diffText(now, c.z), () => { names = names.filter(n => n !== c.en); store.set('cities', names); draw(); })));
       $('#none').hidden = names.length > 0;
     };
     s.oninput = () => { shift = +s.value; draw(); }; $('#now').onclick = () => { s.value = shift = 0; draw(); };
     cityPicker($('#find'), $('#hits'), c => { if (!names.includes(c.en)) names.push(c.en); store.set('cities', names); draw(); });
-    $('#where').textContent = T('توقيتك في ', 'Your time, ') + hereName();
+    $('#where').textContent = t('yourTime', hereName());
     let last = ''; ticker(() => { const k = new Date().toISOString().slice(0, 16); if (k !== last) { last = k; draw(); } }, 1000);
   },
 
   countdown() {
-    const form = $('#make'), view = $('#view');
-    let cur;
-    const d0 = new Date(); d0.setDate(d0.getDate() + 30); $('#d').value = dayKey(d0);
-    form.onsubmit = e => { e.preventDefault(); const ms = inputsToMs($('#d').value, $('#tm').value || '00:00', HERE); if (!Number.isFinite(ms)) return toast(T('اختار التاريخ الأول.', 'Choose a date first.')); location.hash = makeLink(ms, $('#n').value.trim()); view.scrollIntoView({ block: 'start' }); };
+    let cur; const d0 = new Date(); d0.setDate(d0.getDate() + 30); $('#d').value = dayKey(d0);
+    $('#make').onsubmit = e => { e.preventDefault(); const ms = inputsToMs($('#d').value, $('#tm').value || '00:00', HERE); if (!Number.isFinite(ms)) return toast(S.pickDate); location.hash = makeLink(ms, $('#n').value.trim()); $('#view').scrollIntoView({ block: 'start' }); };
     const tick = () => {
       if (!cur) return; const diff = cur.t - Date.now(), p = split(Math.abs(diff) + (diff > 0 ? 999 : 0));
       num($('#dd'), String(p.d)); num($('#hh'), pad(p.h)); num($('#mm'), pad(p.m)); num($('#ss'), pad(p.s));
-      $('#when').textContent = (diff > 0 ? '' : T('فات عليه كل ده. كان ', 'This much time has passed since ')) + fdate(cur.t, HERE) + T('، ', ', ') + ftime(cur.t, HERE);
+      $('#when').textContent = (diff > 0 ? '' : S.since + ' ') + fdate(cur.t, HERE) + SEP + ftime(cur.t, HERE);
     };
-    const load = () => {
-      cur = readLink(location.hash); $('#acts').hidden = $('#units').hidden = !cur;
-      $('#name').textContent = cur ? cur.n || T('العد التنازلي', 'Countdown') : T('فاضل كام يوم؟', 'How long until…?');
-      if (!cur) $('#when').textContent = T('اكتب المناسبة وميعادها، وابعت اللينك لأي حد.', 'Name the event, set its date, and send the link to anyone.');
-      $('#mk').textContent = cur ? T('اعمل واحد جديد', 'Make a new countdown') : T('اعمل العد التنازلي بتاعك', 'Make your countdown'); tick();
-    };
-    $('#share').onclick = () => share(cur.n || T('عد تنازلي', 'Countdown'), location.href);
-    $('#img').onclick = async () => {
-      const c = el('canvas', { width: 1080, height: 1080 }), x = c.getContext('2d'), s = skyAt(new Date(cur.t).getHours()), g = x.createLinearGradient(0, 0, 0, 1080);
-      await Promise.all([document.fonts.load('600 80px Readex', 'م'), document.fonts.load('600 80px Readex', '1')]).catch(() => {});
-      g.addColorStop(0, s[1]); g.addColorStop(1, s[2]); x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
-      x.fillStyle = '#fff'; x.textAlign = 'center'; x.direction = AR ? 'rtl' : 'ltr';
-      const font = (w, z) => x.font = `${w} ${z}px Readex, Tahoma, sans-serif`;
-      font(600, 74); const lines = ['']; for (const w of (cur.n || T('العد التنازلي', 'Countdown')).split(/\s+/)) { const t = (lines.at(-1) + ' ' + w).trim(); if (x.measureText(t).width > 920 && lines.at(-1)) lines.push(w); else lines[lines.length - 1] = t; }
-      const past = cur.t < Date.now(), p = split(Math.abs(cur.t - Date.now())), days = p.d > 0;
-      lines.slice(0, 3).forEach((l, i) => x.fillText(l, 540, 210 + i * 100, 960));
-      font(500, 300); x.fillText(String(days ? p.d : p.h), 540, 740);
-      font(500, 54); x.fillText((days ? T(p.d > 2 && p.d < 11 ? 'أيام' : 'يوم', p.d === 1 ? 'day' : 'days') : T(p.h > 2 && p.h < 11 ? 'ساعات' : 'ساعة', p.h === 1 ? 'hour' : 'hours')) + (past ? T(' عدّوا', ' ago') : T(' فاضلين', ' to go')), 540, 840);
-      font(400, 40); x.fillText(fdate(cur.t, HERE), 540, 930); font(400, 32); x.fillText('mind-egypt.com', 540, 1010);
-      c.toBlob(b => { const a = el('a', { href: URL.createObjectURL(b), download: 'countdown.png' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(T('الصورة اتحفظت', 'Image saved')); });
-    };
+    const load = () => { cur = readLink(location.hash); $('#acts').hidden = $('#units').hidden = !cur; $('#name').textContent = cur ? cur.n || S.tabCountdown : S.howLong; if (!cur) $('#when').textContent = S.cdIntro; $('#mk').textContent = cur ? S.cdNew : S.cdMake; tick(); };
+    $('#share').onclick = () => share(cur.n || S.tabCountdown, location.href);
+    $('#img').onclick = () => { const past = cur.t < Date.now(), p = split(Math.abs(cur.t - Date.now())), n = p.d || p.h, full = unit(n, p.d ? 'day' : 'hour'); saveCard('countdown.png', new Date(cur.t).getHours(), cur.n || S.tabCountdown, fnum(n), t(past ? 'passed' : 'left', full), fdate(cur.t, HERE)); };
     addEventListener('hashchange', load); load(); ticker(tick, 1000);
   },
 
   meeting() {
-    let zone = CITIES.find(c => c.z === HERE) || { z: HERE, en: hereName(), ar: hereName() }, cur, show = store.get('meet', ['Cairo', 'Riyadh', 'London', 'New York']);
-    const d0 = new Date(Date.now() + 864e5); $('#d').value = dayKey(d0);
-    const zdraw = () => $('#zone').textContent = cityName(zone); zdraw();
+    let zone = CITIES.find(c => c.z === HERE) || { z: HERE, en: hereName(), ar: hereName() }, cur, show = store.get('meet', AR ? ['Cairo', 'Riyadh', 'London', 'New York'] : ['London', 'New York', 'Dubai', 'Tokyo']);
+    $('#d').value = dayKey(Date.now() + 864e5); const zdraw = () => $('#zone').textContent = cityName(zone); zdraw();
     cityPicker($('#zfind'), $('#zhits'), c => { zone = c; zdraw(); });
-    $('#make').onsubmit = e => { e.preventDefault(); const ms = inputsToMs($('#d').value, $('#tm').value, zone.z); if (!Number.isFinite(ms)) return toast(T('اختار التاريخ والساعة الأول.', 'Choose a date and time first.')); location.hash = makeLink(ms, $('#n').value.trim()); $('#view').scrollIntoView({ block: 'start' }); };
-    const rows = () => { if (cur) $('#cities').replaceChildren(...show.map(n => CITIES.find(c => c.en === n)).filter(Boolean).map(c => { const h = zoneParts(cur.t, c.z).hour; return cityRow(c, cur.t, fdate(cur.t, c.z, { weekday: 'long', day: 'numeric', month: 'long' }) + (h < 7 || h >= 22 ? T('، وقت نوم', ', night-time') : ''), () => { show = show.filter(n => n !== c.en); store.set('meet', show); rows(); }); })); };
+    $('#make').onsubmit = e => { e.preventDefault(); const ms = inputsToMs($('#d').value, $('#tm').value, zone.z); if (!Number.isFinite(ms)) return toast(S.pickDate); location.hash = makeLink(ms, $('#n').value.trim()); $('#view').scrollIntoView({ block: 'start' }); };
+    const rows = () => { if (cur) $('#cities').replaceChildren(...show.map(n => CITIES.find(c => c.en === n)).filter(Boolean).map(c => { const h = zoneParts(cur.t, c.z).hour; return cityRow(c, cur.t, fdate(cur.t, c.z, { weekday: 'long', day: 'numeric', month: 'long' }) + (h < 7 || h >= 22 ? SEP + S.night : ''), () => { show = show.filter(n => n !== c.en); store.set('meet', show); rows(); }); })); };
     cityPicker($('#find'), $('#hits'), c => { if (!show.includes(c.en)) show.push(c.en); store.set('meet', show); rows(); });
     const load = () => {
       cur = readLink(location.hash); for (const i of ['#acts', '#table', '#big']) $(i).hidden = !cur;
-      $('#name').textContent = cur ? cur.n || T('ميعادنا', 'Our meeting') : T('ميعادنا الساعة كام عندك؟', 'What time is it for you?');
-      if (cur) { const p = zoneParts(cur.t, HERE); num($('#big'), pad(p.hour) + ':' + pad(p.minute)); $('#when').textContent = fdate(cur.t, HERE) + T('، بتوقيت ', ', time in ') + hereName(); rows(); }
-      else $('#when').textContent = T('حدد الميعاد مرة واحدة، وكل واحد يفتح اللينك يشوفه بتوقيت بلده.', 'Set the time once. Everyone who opens the link sees it in their own time zone.');
-      $('#mk').textContent = cur ? T('اعمل ميعاد جديد', 'Set a new meeting') : T('حدد الميعاد', 'Set the time');
+      $('#name').textContent = cur ? cur.n || S.meet : S.meetQ;
+      if (cur) { const p = zoneParts(cur.t, HERE); clockOn($('#big'), p.hour, p.minute); $('#when').textContent = fdate(cur.t, HERE) + SEP + t('inZone', hereName()); rows(); } else $('#when').textContent = S.meetIntro;
     };
-    $('#share').onclick = () => share(cur.n || T('ميعادنا', 'Our meeting'), location.href);
-    $('#cal').onclick = () => { const a = el('a', { href: URL.createObjectURL(new Blob([ics(cur.n || T('ميعادنا', 'Our meeting'), cur.t, 60, Date.now())], { type: 'text/calendar' })), download: 'meeting.ics' }); a.click(); };
+    $('#share').onclick = () => share(cur.n || S.meet, location.href);
+    $('#cal').onclick = () => el('a', { href: URL.createObjectURL(new Blob([ics(cur.n || S.meet, cur.t, 60, Date.now())], { type: 'text/calendar' })), download: 'meeting.ics' }).click();
     addEventListener('hashchange', load); load();
+  },
+
+  age() {
+    const f = $('#b'), dfmt = (n, o) => new Intl.DateTimeFormat(LOC, { timeZone: 'UTC', ...o }).format(n * 864e5), today = () => toDay(dayKey(Date.now())); let b = NaN;
+    f.max = dayKey(Date.now()); f.min = '1900-01-01';
+    const list = a => [a.y && unit(a.y, 'year'), a.m && unit(a.m, 'month'), (a.d || !(a.y || a.m)) && unit(a.d, 'day')].filter(Boolean).join(SEP);
+    const draw = () => {
+      if (Number.isNaN(b)) return; const n = today(), a = ymd(b, n), nb = nextBirthday(b, n), days = n - b;
+      num($('#big'), String(a.y)); $('#main').textContent = list(a);
+      $('#facts').replaceChildren(...[[S.lived, [unit(days, 'day'), unit(Math.floor(days / 7), 'week'), unit(days * 24, 'hour')].join(SEP)], [S.bornOn, dfmt(b, { weekday: 'long' })], [S.nextB, nb === n ? S.bToday : t('left', unit(nb - n, 'day')) + SEP + dfmt(nb, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })]].map(([k, v]) => el('li', { className: 't-item' }, el('div', {}, el('span', { className: 'name', textContent: k }), el('b', { textContent: v })))));
+      $('#acts').hidden = $('#out').hidden = false; $('#big').hidden = false;
+    };
+    $('#set').onsubmit = e => { e.preventDefault(); const v = toDay(f.value); if (!(v < today()) || v < toDay('1900-01-01')) { $('#err').textContent = S.badBirth; $('#err').hidden = false; return; } $('#err').hidden = true; b = v; draw(); $('.stage').scrollIntoView({ block: 'start' }); };
+    $('#img').onclick = () => { const n = today(); saveCard('age.png', new Date().getHours(), S.lived, fnum(n - b), new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(n - b).filter(p => p.type === 'unit').map(p => p.value).join(''), list(ymd(b, n))); };
+  },
+
+  dates() {
+    const now = dayKey(Date.now()), dfmt = n => new Intl.DateTimeFormat(LOC, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(n * 864e5);
+    const wk = $('#wk'); wk.value = store.get('weekend', AR ? '5,6' : '6,0');
+    $('#a').value = $('#base').value = now; $('#z').value = fromDay(toDay(now) + 30);
+    const draw = () => {
+      let a = toDay($('#a').value), z = toDay($('#z').value); if (Number.isNaN(a) || Number.isNaN(z)) return;
+      if (a > z) [a, z] = [z, a]; const end = z + ($('#inc').checked ? 1 : 0), n = end - a, d = ymd(a, end);
+      num($('#big'), String(n)); $('#big').classList.toggle('long', String(n).length > 5);
+      $('#main').textContent = new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(n).filter(p => p.type === 'unit').map(p => p.value).join('').trim();
+      $('#more').textContent = [d.y && unit(d.y, 'year'), d.m && unit(d.m, 'month'), unit(d.d, 'day')].filter(Boolean).join(SEP) + (n > 6 ? ' (' + unit(Math.floor(n / 7), 'week') + (n % 7 ? SEP + unit(n % 7, 'day') : '') + ')' : '');
+      $('#work').textContent = t('workdays', fnum(workdays(a, end, wk.value.split(',').map(Number))));
+    };
+    const add = () => { const b = toDay($('#base').value), n = Math.trunc(+$('#days').value); $('#res').textContent = Number.isNaN(b) || !(Math.abs(n) <= 1e6) ? '' : dfmt(b + n); };
+    for (const i of ['#a', '#z', '#inc', '#wk']) $(i).oninput = () => { store.set('weekend', wk.value); draw(); };
+    $('#base').oninput = $('#days').oninput = add; draw(); add();
   }
 };
 
-document.querySelectorAll('a.lang').forEach(a => a.addEventListener('click', () => a.href = a.href.split('#')[0] + location.hash));
-paintSky(); setInterval(paintSky, 60000);
-PAGES[document.body.dataset.page]?.();
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => {});
+// language menu, and a gentle offer when the browser speaks another of our languages
+const langSel = $('#lang'); langSel.value = LANG;
+const goLang = l => { store.set('lang', l); location.href = document.querySelector(`link[hreflang="${l}"]`).href.replace(/^https?:\/\/[^/]+/, '') + location.hash; };
+langSel.onchange = () => goLang(langSel.value);
+{
+  const want = (navigator.languages || [navigator.language]).map(l => l.split('-')[0].replace('in', 'id')).find(l => window.LANGS[l]);
+  if (want && want !== LANG && !store.get('lang', '')) {
+    const [msg, name] = window.LANGS[want], x = el('button', { className: 'x', type: 'button', textContent: '×', onclick: () => { store.set('lang', LANG); bar.remove(); } }), go = el('button', { className: 'btn', type: 'button', textContent: name, onclick: () => goLang(want) }); x.setAttribute('aria-label', S.close);
+    const bar = el('div', { className: 'offer', lang: want, dir: want === 'ar' ? 'rtl' : 'ltr' }, el('span', { textContent: msg }), go, x); $('.top').before(bar);
+  }
+}
+{ const on = $('.tabs [aria-current]'), box = $('.tabs'); if (on) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - on.clientWidth) / 2; }
+if (document.body.dataset.page !== 'workout') { paintSky(); setInterval(paintSky, 60000); } else paintSky();
+options(); PAGES[document.body.dataset.page]?.();
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage([...document.querySelectorAll('.tabs a, .brand')].map(a => new URL(a.href).pathname))).catch(() => {});
 })();

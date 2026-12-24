@@ -164,7 +164,7 @@ def page(lang, path, title, body, desc=None, with_home=False):
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><meta name="description" content="{d}">
 <link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/style.css">
-<link rel="alternate" hreflang="{'en' if lang=='ar' else 'ar'}" href="https://mind-egypt.com{url_other}">
+<meta name="robots" content="noindex">
 </head><body>
 <header><div class="wrap"><a href="{t['home']}"><img src="/assets/logo.webp" alt="Mind"></a>
 <nav>{nav}<a class="lang" href="{url_other}">{t['other_label']}</a></nav></div></header>
@@ -215,9 +215,9 @@ for lang in ("ar", "en"):
     ttl, txt = DELETE[lang]
     write(os.path.join(pre, "delete-account"), page(lang, "delete-account", ttl + " — Mind", md_body(f"# {ttl}\n" + txt)))
 
-open(os.path.join(ROOT, "CNAME"), "w").write("mind-egypt.com\n")
-open(os.path.join(ROOT, "robots.txt"), "w").write("User-agent: *\nAllow: /\nSitemap: https://mind-egypt.com/sitemap.xml\n")
-urls = time_site.build() + ["/mind/", "/en/mind/"] + [f"{p}/{s}/" for p in ("", "/en") for s in ("privacy", "terms", "center-agreement", "delete-account")]
-open(os.path.join(ROOT, "sitemap.xml"), "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>https://mind-egypt.com{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+open(os.path.join(ROOT, "CNAME"), "w").write(time_site.DOMAIN + "\n")
+open(os.path.join(ROOT, "robots.txt"), "w").write("User-agent: *\nAllow: /\nSitemap: " + time_site.SITE + "/sitemap.xml\n")
+urls = time_site.build()  # صفحات Mind شغالة بلينكاتها بس مش ظاهرة في الموقع ولا في جوجل
+open(os.path.join(ROOT, "sitemap.xml"), "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{time_site.SITE}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
 open(os.path.join(ROOT, ".nojekyll"), "w").write("")
 print("built", len(urls), "pages")

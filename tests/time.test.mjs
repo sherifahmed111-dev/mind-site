@@ -1,7 +1,7 @@
 // node tests/time.test.mjs  — compares our time maths with Python's zoneinfo (an independent implementation).
 import { readFileSync } from 'fs'; import { execFileSync } from 'child_process'; import assert from 'assert';
 const src = n => readFileSync(new URL('../src/time/' + n, import.meta.url), 'utf8');
-const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths}')();
+const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow}')();
 const zones = [...new Set(L.CITIES.map(c => c.z))];
 const py = `
 import json,sys,random
@@ -51,5 +51,12 @@ console.log(k, 'date checks');
 assert.ok(Number.isNaN(L.toDay('2026-02-30')));
 assert.equal(L.fromDay(L.nextBirthday(L.toDay('2000-02-29'), L.toDay('2026-12-24'))), '2027-02-28');
 assert.equal(L.nextBirthday(L.toDay('1990-12-24'), L.toDay('2026-12-24')), L.toDay('2026-12-24'));
+const wk = JSON.parse(execFileSync('python3', ['-c', `
+import json
+from datetime import date,timedelta
+d=date(1900,1,1);print(json.dumps([[(d+timedelta(i)).isoformat(),(d+timedelta(i)).isocalendar()[1],(d+timedelta(i)).timetuple().tm_yday] for i in range(109500)]))`], { maxBuffer: 1e8 }));
+for (const [d, w, y] of wk) { const n = L.toDay(d); assert.equal(L.isoWeek(n), w, d); assert.equal(L.dayOfYear(n), y, d); } console.log(wk.length, 'week-number checks');
+for (const first of [0, 1, 6]) for (let y = 1900; y < 2201; y += 7) for (let m = 0; m < 12; m++) { const r = L.monthRows(y, m, first).flat(), len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); assert.equal(r.filter(n => new Date(n * 864e5).getUTCMonth() === m).length, len); assert.equal(L.dow(r[0]), first); }
+{ const { webcrypto } = await import('crypto'), n = 7, N = 140000, c = Array(n).fill(0); for (let i = 0; i < N; i++) c[L.fairIndex(n, () => webcrypto.getRandomValues(new Uint32Array(1))[0])]++; const chi = c.reduce((a, x) => a + (x - N / n) ** 2 / (N / n), 0); console.log('wheel fairness chi2', chi.toFixed(1), '(should stay under 30)'); assert.ok(chi < 30); assert.equal(L.fairIndex(7, (v => () => v.shift())([4294967295, 8])), 1); }
 assert.deepEqual(L.planSteps(20, 10, 2), [['ready', 10, 1], ['work', 20, 1], ['rest', 10, 1], ['work', 20, 2]]);
 assert.deepEqual(bad, {}); console.log('all passed');

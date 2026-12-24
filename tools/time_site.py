@@ -19,10 +19,11 @@ for line in rd("strings.txt").splitlines():
 NAMES = json.loads(rd("names.json"))
 OFFER = json.dumps({l: [STR[l]["offerLang"], LANGS[l]] for l in LANGS}, ensure_ascii=False)
 
-js = "(()=>{'use strict';\n" + rd("lib.js") + rd("cities.js") + rd("sky.js") + rd("app.js") + rd("pages.js") + "})();\n"
+js = "(()=>{'use strict';\n" + rd("lib.js") + rd("cities.js") + rd("sky.js") + rd("app.js") + rd("more.js") + rd("pages.js") + "})();\n"
 css = rd("app.css")
-VER = hashlib.sha256((js + css + rd('sky.js') + rd("strings.txt") + rd("names.json")).encode()).hexdigest()[:10]
-ORDER = ["timer", "focus", "alarm", "workout", "world", "countdown", "meeting", "age", "dates"]
+VER = hashlib.sha256((js + css + rd("strings.txt") + rd("names.json")).encode()).hexdigest()[:10]
+GROUPS = [("gTimers", ["timer", "focus", "sounds", "workout", "alarm"]), ("gDaily", ["habits", "tasks", "wheel"]), ("gDates", ["calendar", "countdown", "world", "meeting", "age", "dates"])]
+ORDER = ["timer", "focus", "habits", "tasks", "sounds", "calendar", "countdown", "world", "wheel", "alarm", "workout", "meeting", "age", "dates"]
 SLUG = {"home": "", **{k: k + "/" for k in ORDER}, "world": "world-clock/", "about": "about/"}
 ICON = {
  "timer": '<path d="M6 3h12M6 21h12M7 3c0 5 10 7 10 18M17 3c0 5-10 7-10 18"/>',
@@ -30,9 +31,14 @@ ICON = {
  "alarm": '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M4 6l3-2.5M20 6l-3-2.5"/>',
  "workout": '<path d="M3 12h2M19 12h2M8 12h8M5.500 8v8M8 6v12M16 6v12M18.500 8v8"/>',
  "world": '<circle cx="12" cy="12" r="8.5"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>',
- "countdown": '<rect x="3.500" y="5" width="17" height="15" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M9.500 15l2 2 3.500-3.500"/>',
+ "countdown": '<path d="M12 4a8.500 8.500 0 108.500 8.500M12 8v5l3 2M15.500 4.500l.01 0M19 7.500l.01 0"/>',
  "meeting": '<circle cx="8" cy="9" r="3"/><circle cx="16.500" cy="10" r="2.500"/><path d="M2.500 19c.5-4 3-5.500 5.500-5.500s5 1.500 5.500 5.500M15.500 15c3-.5 5.500 1 6 4"/>',
  "age": '<path d="M4 20h16M5 20v-7h14v7M5 16c2 1.500 3.500 1.500 5 0s3-1.500 4.500 0 3 1.500 4.500 0M12 13V9M12 6.500V6"/>',
+ "habits": '<rect x="3.500" y="4" width="17" height="16" rx="4"/><path d="M8 12.500l3 3 5.500-6.500"/>',
+ "tasks": '<path d="M4 6.500l1.500 1.500L8 5.500M4 13l1.500 1.500L8 12M12 7h8M12 13.500h8M5 20h.01M12 20h8"/>',
+ "sounds": '<path d="M7 15a4 4 0 010-8 5.500 5.500 0 0110.500 1A3.500 3.500 0 0117 15zM8 18.500l-1 2M12.500 18.500l-1 2M17 18.500l-1 2"/>',
+ "wheel": '<circle cx="12" cy="13" r="8"/><path d="M12 13V5M12 13l7 4M12 13l-7 4M12 2.500v1"/>',
+ "calendar": '<rect x="3.500" y="5" width="17" height="15" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
  "dates": '<path d="M4 12h16M7 8.500L3.500 12 7 15.500M17 8.500l3.500 3.500-3.500 3.500"/>'}
 cap = lambda k: k[0].upper() + k[1:]
 pre = lambda L: "/" if L == "ar" else f"/{L}/"
@@ -54,17 +60,20 @@ def body(k, L):
     sec = lambda h, inner, a="": f'<section {a}><div class="wrap">' + (f"<h2>{h}</h2>" if h else "") + inner + "</div></section>"
     big = lambda i, v, a="": f'<div class="big"><span class="num" id="{i}" {a}>{v}</span></div>'
     row = lambda *b, a="": f'<div class="row mid" style="margin-top:14px" {a}>{"".join(b)}</div>'
+    backup = sec("", f'<p class="note" style="margin-top:0">{s["backNote"]}</p><div class="row" style="margin-top:10px"><button class="btn ghost" id="bk" type="button">{s["backup"]}</button><button class="btn ghost" id="rs" type="button">{s["restore"]}</button><input class="file" id="rsFile" type="file" accept="application/json,.json"></div>')
+    mixer = f'<div class="mix" id="mix"></div><div class="row"><button class="btn" id="mixGo" type="button">{s["play"]}</button><label>{s["sleepAfter"]}<select id="sleep"><option value="0">{s["never"]}</option>' + "".join(f'<option value="{m}">{mins(m)}</option>' for m in (15, 30, 45, 60, 90)) + f'</select></label></div><p class="note">{s["mixNote"]}</p>'
+    addform = lambda l, eg: f'<form id="set" class="addrow"><label>{l}<input id="name" maxlength="80" autocomplete="off" placeholder="{eg}"></label><button class="btn" type="submit">{s["add"]}</button></form>'
     if k == "home":
         chips = "".join(f'<a class="chip" href="{p}timer/#m={m}">{mins(m)}</a>' for m in (3, 5, 10, 25, 45, 60))
-        items = "".join(f'<li><a class="tile" href="{p}{SLUG[t]}"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON[t]}</svg><b>{s["tab" + cap(t)]}</b><span data-live="{t}">{s["d" + cap(t)]}</span></a></li>' for t in ORDER)
-        return stage(f'<h1>{s["nowTime"]}</h1>{big("clock", "--:--")}<p id="date">&nbsp;</p><p id="where">&nbsp;</p>') + "<main>" + sec(s["startTimer"], f'<div class="chips">{chips}</div>') + sec(s["tools"], f'<ul class="tiles">{items}</ul>') + opts(b=True) + "</main>"
+        tile = lambda t: f'<li><a class="tile" href="{p}{SLUG[t]}"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON[t]}</svg><b>{s["tab" + cap(t)]}</b><span data-live="{t}">{s["d" + cap(t)]}</span></a></li>'
+        return stage(f'<h1>{s["nowTime"]}</h1>{big("clock", "--:--")}<p id="date">&nbsp;</p><p id="where">&nbsp;</p>') + "<main>" + sec(s["startTimer"], f'<div class="chips">{chips}</div>') + "".join(sec(s[g], f'<ul class="tiles">{"".join(tile(t) for t in ts)}</ul>') for g, ts in GROUPS) + opts(b=True) + backup + "</main>"
     if k == "timer":
         chips = "".join(f'<button class="chip" type="button" data-min="{m}">{mins(m)}</button>' for m in (1, 2, 3, 5, 10, 15, 20, 25, 30, 45, 60, 90))
         nums = "".join(f'<label>{s[n]}<input id="{i}" type="number" inputmode="numeric" min="0" placeholder="0"></label>' for i, n in (("h", "hours"), ("m", "minutes"), ("s", "seconds")))
         return stage(f'<h1>{s["tabTimer"]}</h1>{big("big", "05:00")}<p id="main" role="status"></p>{row(go, reset, full)}') + "<main>" + sec(s["length"], f'<div class="chips">{chips}</div><form id="set" novalidate><div class="hms">{nums}</div><label>{s["nameOpt"]}<input id="name" maxlength="40" autocomplete="off"></label><p class="err" id="err" role="alert" hidden></p><div class="row" style="margin-top:12px"><button class="btn" id="start" type="submit">{s["startThis"]}</button><button class="btn ghost" id="add" type="submit">{s["addTimer"]}</button></div></form><ul class="list" id="more"></ul><p class="note">{s["openNote"]}</p>') + sec(s["stopwatch"], f'<div class="row"><span class="num" id="sw" style="font-size:44px;min-width:5em">00:00.0</span><button class="btn" id="sgo" type="button">{s["start"]}</button><button class="btn ghost" id="slap" type="button">{s["reset"]}</button></div><ul class="list" id="laps"></ul>') + opts(a=True) + "</main>"
     if k == "focus":
         cf = "".join(f'<label>{s[n]}<input id="c{i}" type="number" inputmode="numeric" min="1" max="180"></label>' for i, n in (("f", "focus"), ("b", "short"), ("l", "long")))
-        return stage(f'<h1 id="phase" role="status">{s["focus"]}</h1>{big("big", "25:00")}<div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>{row(go, f"""<button class="btn ghost" id="skip" type="button">{s["skip"]}</button>""", full)}') + "<main>" + sec(s["yourFocus"], f'<div class="stats"><div><b id="today">0</b>{s["mToday"]}</div><div><b id="week">0</b>{s["mWeek"]}</div><div><b id="streak">0</b>{s["dStreak"]}</div></div><div class="bars" id="bars" role="img"></div><p class="note">{s["onDevice"]} <button class="x" style="font-size:14px;text-decoration:underline" id="wipe" type="button">{s["wipe"]}</button></p>') + sec(s["lengths"], f'<div class="hms">{cf}</div>') + opts(a=True) + sec(s["howFocus"], f'<p class="text">{s["howFocusT"]}</p>') + "</main>"
+        return stage(f'<h1 id="phase" role="status">{s["focus"]}</h1>{big("big", "25:00")}<p id="task" hidden><b></b> <button class="x" type="button">×</button></p><div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>{row(go, f"""<button class="btn ghost" id="skip" type="button">{s["skip"]}</button>""", full)}') + "<main>" + sec(s["yourFocus"], f'<div class="stats"><div><b id="today">0</b>{s["mToday"]}</div><div><b id="week">0</b>{s["mWeek"]}</div><div><b id="streak">0</b>{s["dStreak"]}</div></div><div class="bars" id="bars" role="img"></div><p class="note">{s["onDevice"]} <button class="x" style="font-size:14px;text-decoration:underline" id="wipe" type="button">{s["wipe"]}</button></p>') + sec(s["lengths"], f'<div class="hms">{cf}</div>') + sec(s["bg"], mixer) + opts(a=True) + sec(s["howFocus"], f'<p class="text">{s["howFocusT"]}</p>') + "</main>"
     if k == "alarm":
         return stage(f'<h1>{s["tabAlarm"]}</h1>{big("big", "--:--")}<p id="next" role="status">&nbsp;</p>{row(f"""<button class="btn" id="stop" type="button">{s["stopSound"]}</button><button class="btn ghost" id="snooze" type="button">{s["snooze"]}</button>""", a="id=acts hidden")}{row(full)}') + "<main>" + sec(s["newAlarm"], f'<form id="set"><div class="fields"><label>{s["time"]}<input id="tm" type="time" required></label><label>{s["nameOpt"]}<input id="name" maxlength="40" autocomplete="off"></label></div><button class="btn" type="submit">{s["setAlarm"]}</button></form><ul class="list" id="list"></ul><p class="note">{s["alarmNote"]}</p>') + opts(a=True, b=True) + "</main>"
     if k == "workout":
@@ -87,13 +96,26 @@ def body(k, L):
         dn = {"ar": "الأحد الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت", "en": "Sun Mon Tue Wed Thu Fri Sat", "es": "dom lun mar mié jue vie sáb", "fr": "dim lun mar mer jeu ven sam", "de": "So Mo Di Mi Do Fr Sa", "pt": "dom seg ter qua qui sex sáb", "tr": "Paz Pzt Sal Çar Per Cum Cmt", "id": "Min Sen Sel Rab Kam Jum Sab"}[L].split(" ")
         wk = "".join(f'<option value="{v}">{dn[a]}{" + " + dn[b] if b is not None else ""}</option>' for v, a, b in import_wk)
         return stage(f'<h1>{s["between"]}</h1>{big("big", "0")}<p id="main">&nbsp;</p><p id="more" role="status">&nbsp;</p>') + "<main>" + sec("", f'<div class="fields"><label>{s["from"]}<input id="a" type="date"></label><label>{s["to"]}<input id="z" type="date"></label></div><label class="check"><input id="inc" type="checkbox">{s["incl"]}</label><p class="result" id="work"></p><p class="note">{s["noHol"]}</p><div class="fields"><label>{s["weekend"]}<select id="wk">{wk}</select></label></div>') + sec(s["addDays"], f'<div class="fields"><label>{s["date"]}<input id="base" type="date"></label><label>{s["nDays"]}<input id="days" type="number" value="100"></label></div><p class="result" id="res" role="status"></p>') + "</main>"
-    return "<main>" + f'<section><div class="wrap text"><h1>{s["about"]}</h1>' + "".join(f'<h2>{s[f"a{i}"]}</h2><p>{s[f"a{i}t"]}</p>' for i in (1, 2, 3, 4)) + "</div></section></main>"
+    if k == "habits":
+        return stage(f'<h1>{s["tabHabits"]}</h1>{big("big", "", "hidden")}<p id="main" role="status">{s["dHabits"]}</p>') + "<main>" + sec("", addform(s["newHabit"], s["egHabit"]) + '<ul class="list" id="list"></ul>') + backup + "</main>"
+    if k == "tasks":
+        return stage(f'<h1>{s["tabTasks"]}</h1>{big("big", "", "hidden")}<p id="main" role="status">{s["dTasks"]}</p>') + "<main>" + sec("", addform(s["newTask"], s["egTask"]) + f'<ul class="list" id="list"></ul><button class="btn ghost" id="clear" type="button" style="margin-top:12px" hidden>{s["clearDone"]}</button>') + backup + "</main>"
+    if k == "sounds":
+        return stage(f'<h1>{s["tabSounds"]}</h1>{big("big", "", "hidden")}<p id="main" role="status">{s["dSounds"]}</p>{row(full)}') + "<main>" + sec(s["mix"], mixer) + "</main>"
+    if k == "wheel":
+        return stage(f'<h1>{s["tabWheel"]}</h1><div class="wheel"><canvas id="wheel" role="img" aria-label="{s["tabWheel"]}"></canvas></div><p class="winner" id="main" role="status">&nbsp;</p>{row(f"""<button class="btn" id="go" type="button">{s["spin"]}</button>""", full)}') + "<main>" + sec("", f'<label>{s["names"]}<textarea id="names" maxlength="3000" spellcheck="false"></textarea></label><label class="check"><input id="drop" type="checkbox">{s["dropWin"]}</label><button class="btn ghost" id="share" type="button">{s["share"]}</button><p class="note">{s["wheelNote"]} {s["linkNote"]}</p>') + opts(a=True) + "</main>"
+    if k == "calendar":
+        wd = {"ar": "الأحد الاثنين السبت", "en": "Sunday Monday Saturday", "es": "domingo lunes sábado", "fr": "dimanche lundi samedi", "de": "Sonntag Montag Samstag", "pt": "domingo segunda sábado", "tr": "Pazar Pazartesi Cumartesi", "id": "Minggu Senin Sabtu"}[L].split(" ")
+        ws = "".join(f'<option value="{v}">{n}</option>' for v, n in ((1, wd[1]), (0, wd[0]), (6, wd[2])))
+        a, b = ("›", "‹") if L == "ar" else ("‹", "›")
+        return stage(f'<h1>{s["tabCalendar"]}</h1>{big("big", "")}<p id="main">&nbsp;</p><p id="sub">&nbsp;</p>') + "<main>" + sec("", f'<div class="calbar"><button class="btn ghost" id="prev" type="button" aria-label="{s["prev"]}">{a}</button><h2 id="title" aria-live="polite">&nbsp;</h2><button class="btn ghost" id="next" type="button" aria-label="{s["next"]}">{b}</button></div><div id="grid"></div><div id="info"><p class="result" id="selText"></p><p style="margin:0 0 10px" id="selMore"></p><a class="btn" id="cd" href="#" hidden>{s["toCount"]}</a></div><div class="row noprint" style="margin-top:16px"><button class="chip" id="vm" type="button">{s["month"]}</button><button class="chip" id="vy" type="button">{s["year"]}</button><button class="chip" id="today" type="button">{s["goToday"]}</button><button class="chip" id="print" type="button">{s["print"]}</button></div><label class="noprint" style="margin-top:14px;max-width:260px">{s["weekStart"]}<select id="ws">{ws}</select></label>') + "</main>"
+    return "<main>" + f'<section><div class="wrap text"><h1>{s["about"]}</h1>' + "".join(f'<h2>{s[f"a{i}"]}</h2><p>{s[f"a{i}t"]}{" " + s["a5t"] if i == 2 else ""}</p>' for i in (1, 2, 3, 4)) + "</div></section></main>"
 
 CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'"
 
 def lang_js(L):
-    skip = ("ti", "a1", "a2", "a3", "a4")
-    return "try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('time.opt')||'{}').theme||'auto'}catch{}\n" + f"window.STR={json.dumps({a: b for a, b in STR[L].items() if not a.startswith(skip)}, ensure_ascii=False)};window.LANGS={OFFER};window.NAMES={json.dumps(NAMES.get(L, {}), ensure_ascii=False)};\n"
+    skip = ("ti", "a1", "a2", "a3", "a4", "a5")
+    return "try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('time.opt')||'{}').theme||'auto'}catch{}\n" + f"window.STR={json.dumps({a: b for a, b in STR[L].items() if not (a.startswith(skip) and a != 'time' and a != 'timeUp')}, ensure_ascii=False)};window.LANGS={OFFER};window.NAMES={json.dumps(NAMES.get(L, {}), ensure_ascii=False)};\n"
 
 def page(k, L):
     s, p = STR[L], pre(L); url = lambda l: SITE + pre(l) + SLUG[k]
@@ -127,7 +149,7 @@ def build():
     for L in LANGS:
         for k, sl in SLUG.items():
             out((pre(L) + sl)[1:] + "index.html", page(k, L)); urls.append(pre(L) + sl)
-        out(f"assets/t/{L}.webmanifest", json.dumps({"name": STR[L]["brand"], "short_name": STR[L]["brand"], "lang": L, "dir": "rtl" if L == "ar" else "ltr", "start_url": pre(L), "scope": "/", "display": "standalone", "background_color": "#1565ac", "theme_color": "#1565ac", "shortcuts": [{"name": STR[L]["tab" + cap(t)], "url": pre(L) + SLUG[t], "icons": [{"src": "/assets/t/icon-192.png", "sizes": "192x192"}]} for t in ("timer", "focus", "alarm", "world")], "icons": [{"src": f"/assets/t/icon-{z}.png", "sizes": f"{z}x{z}", "type": "image/png"} for z in (192, 512)]}, ensure_ascii=False))
+        out(f"assets/t/{L}.webmanifest", json.dumps({"name": STR[L]["brand"], "short_name": STR[L]["brand"], "lang": L, "dir": "rtl" if L == "ar" else "ltr", "start_url": pre(L), "scope": "/", "display": "standalone", "background_color": "#1565ac", "theme_color": "#1565ac", "shortcuts": [{"name": STR[L]["tab" + cap(t)], "url": pre(L) + SLUG[t], "icons": [{"src": "/assets/t/icon-192.png", "sizes": "192x192"}]} for t in ("timer", "focus", "habits", "tasks")], "icons": [{"src": f"/assets/t/icon-{z}.png", "sizes": f"{z}x{z}", "type": "image/png"} for z in (192, 512)]}, ensure_ascii=False))
     for L in LANGS: out(f"assets/t/lang-{L}.js", lang_js(L))
     out("assets/t/app.js", js); out("assets/t/app.css", css)
     files = [f"/assets/t/app.css?v={VER}", f"/assets/t/app.js?v={VER}"] + [f"/assets/t/readex-pro-{x}-wght-normal.woff2" for x in ("arabic", "latin", "latin-ext")]

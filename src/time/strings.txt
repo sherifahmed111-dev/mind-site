@@ -177,3 +177,10 @@ tiCountdown|عد تنازلي لأي مناسبة وتبعته بلينك|Countd
 tiMeeting|تحويل ميعاد لتوقيت كل بلد بلينك واحد|Meeting time converter for every time zone|Convertidor de hora de reuniones por zona|Convertisseur d’heure de réunion par fuseau|Meeting-Zeit in jede Zeitzone umrechnen|Conversor de horário de reunião por fuso|Toplantı saatini her saat dilimine çevir|Konversi jam rapat ke semua zona waktu
 tiAge|حاسبة العمر بالسنين والأيام والساعات|Age calculator in years, days and hours|Calculadora de edad en años, días y horas|Calculateur d’âge en années, jours et heures|Altersrechner in Jahren, Tagen und Stunden|Calculadora de idade em anos, dias e horas|Yıl, gün ve saat olarak yaş hesaplama|Kalkulator umur dalam tahun, hari, dan jam
 tiDates|حاسبة الفرق بين تاريخين وأيام الشغل|Days between dates and workday calculator|Calculadora de días entre fechas y laborables|Calcul de jours entre deux dates et jours ouvrés|Tage zwischen Daten und Arbeitstage berechnen|Calculadora de dias entre datas e dias úteis|İki tarih arası gün ve iş günü hesaplama|Kalkulator selisih tanggal dan hari kerja
+theme|المظهر|Theme|Tema|Thème|Design|Tema|Tema|Tema
+thAuto|زي الجهاز|Match device|Como el dispositivo|Comme l’appareil|Wie das Gerät|Igual ao aparelho|Cihazla aynı|Ikuti perangkat
+thLight|فاتح|Light|Claro|Clair|Hell|Claro|Açık|Terang
+thDark|غامق|Dark|Oscuro|Sombre|Dunkel|Escuro|Koyu|Gelap
+install|ثبّت الموقع على جهازك|Install on your device|Instalar en tu dispositivo|Installer sur votre appareil|Auf dem Gerät installieren|Instalar no seu aparelho|Cihazına yükle|Pasang di perangkatmu
+iosHow|دوس زرار المشاركة، وبعدين "إضافة إلى الشاشة الرئيسية".|Tap Share, then “Add to Home Screen”.|Toca Compartir y luego «Añadir a pantalla de inicio».|Touchez Partager, puis « Sur l’écran d’accueil ».|Tippe auf Teilen und dann auf „Zum Home-Bildschirm“.|Toque em Compartilhar e em “Adicionar à Tela de Início”.|Paylaş’a, ardından “Ana Ekrana Ekle”ye dokun.|Ketuk Bagikan, lalu “Tambah ke Layar Utama”.
+idle|مفيش حاجة شغالة|Nothing running|Nada en marcha|Rien en cours|Nichts läuft|Nada rodando|Çalışan yok|Tidak ada yang berjalan

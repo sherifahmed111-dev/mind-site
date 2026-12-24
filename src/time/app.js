@@ -24,7 +24,8 @@ const hereName = () => { const c = CITIES.find(c => c.z === HERE); return c ? ci
 function num(node, text) {
   if (node.dataset.v === text) return;
   node.dataset.v = text;
-  node.replaceChildren(...[...text].map(ch => el('i', { textContent: ch, className: /\d/.test(ch) ? '' : 'c' })));
+  const old = [...node.children].map(n => n.textContent), chars = [...text], roll = node.closest('.stage') && !calm && old.length === chars.length;
+  node.replaceChildren(...chars.map((ch, i) => { const n = el('i', { textContent: ch, className: /\d/.test(ch) ? '' : 'c' }); if (roll && old[i] !== ch) n.animate([{ transform: 'translateY(-.16em)', opacity: .25 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' }); return n; }));
 }
 // Time of day, in the visitor's 12- or 24-hour choice.
 function clockOn(node, h, m) {
@@ -35,14 +36,11 @@ function clockOn(node, h, m) {
 const clockEl = (h, m) => { const n = el('span', { className: 'num' }); clockOn(n, h, m); return n; };
 const numEl = (text, cls = '') => { const n = el('span', { className: 'num ' + cls }); num(n, text); return n; };
 
-const SKY = [[5, '#0b1533', '#1f3166'], [7, '#2b2f6b', '#a84d66'], [10, '#1d5f9e', '#3377a8'], [16, '#1565ac', '#2776b6'], [18, '#1f5a94', '#9a5a35'], [20, '#3a2a66', '#a84a45'], [24, '#101a3e', '#27356f']];
-const skyAt = h => SKY.find(s => h < s[0]);
-const skyCss = h => { const s = skyAt(h); return `linear-gradient(${s[1]},${s[2]})`; };
-function paintSky() {
-  const d = new Date(), h = d.getHours(), stage = $('.stage'), day = $('.day');
-  if (stage) stage.style.setProperty('--sky', skyCss(h));
-  if (day) { day.classList.toggle('night', h < 6 || h >= 18); day.firstElementChild.style.left = (h * 60 + d.getMinutes()) / 14.4 + '%'; }
-}
+// skyHour is set by timers; otherwise the sky follows the visitor's own clock.
+let skyHour = null; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const realHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+function paintSky() { const cv = $('.stage canvas'); if (cv && !document.hidden) drawSky(cv, skyHour ?? realHour(), !calm); }
+const dayOf = part => 6 + 12 * Math.min(1, Math.max(0, part));
 
 let toastT;
 function toast(msg) {

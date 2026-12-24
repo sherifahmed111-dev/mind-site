@@ -164,7 +164,7 @@ def page(lang, path, title, body, desc=None, with_home=False):
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><meta name="description" content="{d}">
 <link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/style.css">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 </head><body>
 <header><div class="wrap"><a href="{t['home']}"><img src="/assets/logo.webp" alt="Mind"></a>
 <nav>{nav}<a class="lang" href="{url_other}">{t['other_label']}</a></nav></div></header>

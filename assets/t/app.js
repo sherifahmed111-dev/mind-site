@@ -193,6 +193,40 @@ Australia/Sydney|Sydney|سيدني|Australia|أستراليا
 Australia/Melbourne|Melbourne|ملبورن|Australia|أستراليا
 Pacific/Auckland|Auckland|أوكلاند|New Zealand|نيوزيلندا
 Etc/UTC|UTC|التوقيت العالمي||`.split('\n').map(l => { const [z, en, ar, cen, car] = l.split('|'); return { z, en, ar, cen, car }; });
+// The living sky. h is the hour (0-24, may be fractional). Timers pass their own hour, so a timer is one whole day: it starts at sunrise and ends at sunset.
+const SKYKEYS = [[0, '0a1230', '1d2c5e', '060b1c'], [4.5, '10193f', '35376f', '0a1026'], [6, '2a3270', 'a5546a', '1a1a3c'], [7.5, '235a98', '9c6054', '16304f'], [10, '1a5fa4', '3478ad', '123a5c'], [14, '155c9f', '2f75ad', '10385a'], [16.5, '1f5a94', '8a5f58', '182f4d'], [18, '33316f', 'ab5145', '1b1a3a'], [19.5, '1d2356', '633f69', '10122c'], [21, '0f1840', '26346c', '080e22'], [24, '0a1230', '1d2c5e', '060b1c']];
+const hex = s => [0, 2, 4].map(i => parseInt(s.substr(i, 2), 16));
+function skyColors(h) {
+  h = Math.min(24, Math.max(0, h)); let i = 0; while (h > SKYKEYS[i + 1][0]) i++;
+  const a = SKYKEYS[i], b = SKYKEYS[i + 1], f = (h - a[0]) / (b[0] - a[0]);
+  return [1, 2, 3].map(k => { const p = hex(a[k]), q = hex(b[k]); return `rgb(${p.map((v, j) => Math.round(v + (q[j] - v) * f))})`; });
+}
+const skyCss = h => { const c = skyColors(h); return `linear-gradient(${c[0]},${c[1]})`; };
+const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const STARS = (() => { const r = rnd(77); return [...Array(90)].map(() => [r(), r() ** 1.4, .5 + r() * 1.1, r() * 6.3]); })();
+const RIDGES = [[.62, 5, 3], [.4, 9, 11]].map(([h, n, s]) => { const r = rnd(s * 991); return [h, [...Array(n + 1)].map(() => .45 + r() * .55)]; });
+function drawSky(cv, h, moving) {
+  const w = cv.clientWidth, H = cv.clientHeight; if (!w || !H) return;
+  const d = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(w * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(w * d); cv.height = Math.round(H * d); }
+  const x = cv.getContext('2d'), c = skyColors(h), land = 74; x.setTransform(d, 0, 0, d, 0, 0);
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); x.fillStyle = g; x.fillRect(0, 0, w, H);
+  const night = Math.max(0, Math.min(1, h < 12 ? (6.6 - h) / 1.6 : (h - 18) / 1.6));
+  if (night) for (const [a, b, r, ph] of STARS) { x.globalAlpha = night * (.35 + .3 * (moving ? Math.sin(Date.now() / 900 + ph) : 0) + .15); x.fillStyle = '#fff'; x.beginPath(); x.arc(a * w, b * (H - land), r, 0, 7); x.fill(); }
+  x.globalAlpha = 1;
+  // sun from 6 to 18, moon through the night; both rise on the left and set on the right
+  const sun = h >= 6 && h <= 18, p = sun ? (h - 6) / 12 : ((h + 6) % 24) / 12, sx = w * (.06 + .88 * p), sy = H - 26 - Math.sin(Math.PI * p) * 62, R = sun ? 13 : 10;
+  const glow = x.createRadialGradient(sx, sy, 0, sx, sy, sun ? 120 : 60); glow.addColorStop(0, sun ? 'rgba(255,214,140,.55)' : 'rgba(210,222,255,.35)'); glow.addColorStop(1, 'rgba(255,214,140,0)');
+  x.fillStyle = glow; x.fillRect(0, 0, w, H); x.fillStyle = sun ? '#ffe2a0' : '#eef2ff'; x.beginPath();
+  if (sun) x.arc(sx, sy, R, 0, 7); else { x.arc(sx, sy, R + 1, 1.05, -1.05); x.arc(sx + 7, sy, 9.6, -1.72, 1.72, true); }
+  x.fill();
+  RIDGES.forEach(([rh, pts], i) => {
+    x.globalAlpha = i ? 1 : .55; x.fillStyle = c[2]; x.beginPath(); x.moveTo(0, H);
+    const at = k => [k / (pts.length - 1) * w, H - land * rh * pts[k]]; x.lineTo(...at(0));
+    for (let k = 1; k < pts.length; k++) { const [ax, ay] = at(k - 1), [bx, by] = at(k), m = (ax + bx) / 2; x.bezierCurveTo(m, ay, m, by, bx, by); }
+    x.lineTo(w, H); x.fill();
+  });
+  x.globalAlpha = 1;
+}
 const S = window.STR, LANG = document.documentElement.lang, AR = LANG === 'ar';
 const t = (k, x) => S[k].replace('{x}', x);
 const LOC = { ar: 'ar-EG-u-nu-latn-ca-gregory', en: 'en-GB', pt: 'pt-BR' }[LANG] || LANG;
@@ -219,7 +253,8 @@ const hereName = () => { const c = CITIES.find(c => c.z === HERE); return c ? ci
 function num(node, text) {
   if (node.dataset.v === text) return;
   node.dataset.v = text;
-  node.replaceChildren(...[...text].map(ch => el('i', { textContent: ch, className: /\d/.test(ch) ? '' : 'c' })));
+  const old = [...node.children].map(n => n.textContent), chars = [...text], roll = node.closest('.stage') && !calm && old.length === chars.length;
+  node.replaceChildren(...chars.map((ch, i) => { const n = el('i', { textContent: ch, className: /\d/.test(ch) ? '' : 'c' }); if (roll && old[i] !== ch) n.animate([{ transform: 'translateY(-.16em)', opacity: .25 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' }); return n; }));
 }
 // Time of day, in the visitor's 12- or 24-hour choice.
 function clockOn(node, h, m) {
@@ -230,14 +265,11 @@ function clockOn(node, h, m) {
 const clockEl = (h, m) => { const n = el('span', { className: 'num' }); clockOn(n, h, m); return n; };
 const numEl = (text, cls = '') => { const n = el('span', { className: 'num ' + cls }); num(n, text); return n; };
 
-const SKY = [[5, '#0b1533', '#1f3166'], [7, '#2b2f6b', '#a84d66'], [10, '#1d5f9e', '#3377a8'], [16, '#1565ac', '#2776b6'], [18, '#1f5a94', '#9a5a35'], [20, '#3a2a66', '#a84a45'], [24, '#101a3e', '#27356f']];
-const skyAt = h => SKY.find(s => h < s[0]);
-const skyCss = h => { const s = skyAt(h); return `linear-gradient(${s[1]},${s[2]})`; };
-function paintSky() {
-  const d = new Date(), h = d.getHours(), stage = $('.stage'), day = $('.day');
-  if (stage) stage.style.setProperty('--sky', skyCss(h));
-  if (day) { day.classList.toggle('night', h < 6 || h >= 18); day.firstElementChild.style.left = (h * 60 + d.getMinutes()) / 14.4 + '%'; }
-}
+// skyHour is set by timers; otherwise the sky follows the visitor's own clock.
+let skyHour = null; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const realHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+function paintSky() { const cv = $('.stage canvas'); if (cv && !document.hidden) drawSky(cv, skyHour ?? realHour(), !calm); }
+const dayOf = part => 6 + 12 * Math.min(1, Math.max(0, part));
 
 let toastT;
 function toast(msg) {
@@ -327,7 +359,7 @@ const inputsToMs = (d, t, tz) => { const [y, m, dd] = d.split('-').map(Number), 
 
 // Draws a 1080x1080 picture and downloads it.
 async function saveCard(file, hour, title, big, sub, foot) {
-  const c = el('canvas', { width: 1080, height: 1080 }), x = c.getContext('2d'), s = skyAt(hour), g = x.createLinearGradient(0, 0, 0, 1080);
+  const c = el('canvas', { width: 1080, height: 1080 }), x = c.getContext('2d'), s = ['', ...skyColors(hour)], g = x.createLinearGradient(0, 0, 0, 1080);
   await Promise.all(['م', '1', 'ş'].map(ch => document.fonts.load('600 80px Readex', ch))).catch(() => {});
   g.addColorStop(0, s[1]); g.addColorStop(1, s[2]); x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.direction = AR ? 'rtl' : 'ltr';
@@ -342,13 +374,28 @@ async function saveCard(file, hour, title, big, sub, foot) {
 function options() {
   const snd = $('#oSound'), vol = $('#oVol'), h = $('#oH12');
   if (snd) { snd.value = opt.sound; vol.value = opt.vol; snd.onchange = () => { setOpt('sound', snd.value); unlock(); beep(); }; vol.onchange = () => { setOpt('vol', +vol.value); unlock(); beep(); }; $('#oTest').onclick = () => { unlock(); beep(); }; }
+  const th = $('#oTheme'); if (th) { th.value = opt.theme || 'auto'; th.onchange = () => { setOpt('theme', th.value); document.documentElement.dataset.theme = th.value; }; }
   if (h) { h.value = opt.h12 ? '12' : '24'; h.onchange = () => { setOpt('h12', h.value === '12'); location.reload(); }; }
 }
 const setTitle = (v, name, base) => document.title = v ? v + ' · ' + name : base;
 const BASE = document.title;
 
+const FIRST = { ar: ['Cairo', 'Riyadh', 'Dubai', 'London', 'New York'], es: ['Madrid', 'Mexico City', 'Bogota', 'Buenos Aires', 'New York'], fr: ['Paris', 'Montreal', 'Casablanca', 'London', 'New York'], de: ['Berlin', 'London', 'New York', 'Dubai', 'Tokyo'], pt: ['Sao Paulo', 'Lisbon', 'London', 'New York', 'Tokyo'], tr: ['Istanbul', 'Berlin', 'London', 'New York', 'Dubai'], id: ['Jakarta', 'Singapore', 'Tokyo', 'London', 'New York'] }[LANG] || ['London', 'New York', 'Los Angeles', 'Dubai', 'Tokyo'];
 const PAGES = {
   home() {
+    // each tile shows what is really going on in that tool
+    const live = (k, v) => { const n = $(`[data-live="${k}"]`); if (n) n.textContent = v; };
+    const tiles = () => {
+      const now = Date.now(), ts = store.get('timers', []), run = (Array.isArray(ts) ? ts : []).filter(o => o.end > now).sort((a, b) => a.end - b.end)[0], fo = store.get('focus', null), days = store.get('focusDays', {}), as = store.get('alarms', []), na = (Array.isArray(as) ? as : []).filter(a => a.at > now).sort((a, b) => a.at - b.at)[0], w = { w: 40, r: 20, n: 8, ...store.get('workout', {}) };
+      live('timer', run ? clock(run.end - now) : S.idle);
+      live('focus', fo?.end > now ? clock(fo.end - now) : (days[dayKey(now)] || 0) + ' ' + S.mToday);
+      live('alarm', na ? ftime(na.at, HERE) : S.noAlarm);
+      live('workout', w.w + ' / ' + w.r + ' × ' + w.n);
+      const names = store.get('cities', null) || FIRST, list = names.map(n => CITIES.find(c => c.en === n)).filter(c => c && c.z !== HERE).slice(0, 2);
+      live('world', list.map(c => cityName(c) + ' ' + ftime(now, c.z)).join(' · '));
+      const y = new Date(now).getFullYear(); live('countdown', t('left', unit(toDay(y + 1 + '-01-01') - toDay(dayKey(now)), 'day')) + ' · ' + (y + 1));
+    };
+    ticker(tiles, 1000);
     ticker(() => { const d = new Date(); clockOn($('#clock'), d.getHours(), d.getMinutes()); $('#date').textContent = fdate(+d, HERE); }, 1000);
     $('#where').textContent = t('inZone', hereName());
   },
@@ -373,6 +420,7 @@ const PAGES = {
     function draw() {
       const m = ts[0], txt = clock(left(m));
       num(big, txt); big.classList.toggle('long', txt.length > 5); big.classList.toggle('ringing', m.rang);
+      skyHour = m.rang ? 18.6 : m.end || m.left < m.dur ? dayOf(1 - left(m) / m.dur) : null;
       $('#go').textContent = label(m); $('#reset').disabled = !m.end && !m.rang && m.left === m.dur;
       $('#main').textContent = m.rang ? S.timeUp : m.name || '';
       const key = ts.slice(1).map(o => o.id + label(o)).join();
@@ -428,7 +476,7 @@ const PAGES = {
       $('#bars').setAttribute('aria-label', week.map((d, i) => fdate(+d, HERE, { weekday: 'long' }) + ': ' + v[i]).join(SEP));
     }
     function draw() {
-      const c = clock(left()); num($('#big'), c); $('#big').classList.toggle('long', c.length > 5); $('#phase').textContent = ringing ? t('doneNext', names[st.k]) : names[st.k];
+      const c = clock(left()); skyHour = st.end || st.left < st.dur ? (st.k === 'f' ? dayOf(1 - left() / st.dur) : 21) : null; num($('#big'), c); $('#big').classList.toggle('long', c.length > 5); $('#phase').textContent = ringing ? t('doneNext', names[st.k]) : names[st.k];
       $('#go').textContent = st.end ? S.pause : st.left < st.dur ? S.resume : S.start;
       [...$('#dots').children].forEach((d, i) => d.classList.toggle('on', i < (st.k === 'l' ? 4 : st.n % 4)));
       setTitle(st.end && c, names[st.k], BASE); wake(!!st.end);
@@ -475,13 +523,13 @@ const PAGES = {
 
   workout() {
     const cfg = { w: 40, r: 20, n: 8, ...store.get('workout', {}) }; let steps, i, end, left, beeped, done;
-    const color = { ready: 7, work: 19, rest: 12 }, stage = $('.stage');
+    const color = { ready: 5, work: 17.6, rest: 11 }, stage = $('.stage');
     const load = () => { steps = planSteps(cfg.w, cfg.r, cfg.n); i = 0; end = 0; left = steps[0][1] * 1000; beeped = 99; done = false; const s = steps.reduce((a, x) => a + x[1], 0); $('#total').textContent = t('total', clock(s * 1000)); document.querySelectorAll('[data-plan]').forEach(b => b.setAttribute('aria-pressed', b.dataset.plan === [cfg.w, cfg.r, cfg.n].join('-'))); draw(); };
     function draw() {
       const [k, , r] = steps[i], ms = done ? 0 : end ? end - Date.now() : left, c = clock(ms);
       num($('#big'), c); $('#phase').textContent = done ? S.finished : S[k]; $('#round').textContent = t('round', r + ' / ' + cfg.n);
       $('#go').textContent = done ? S.start : end ? S.pause : i || left < steps[0][1] * 1000 ? S.resume : S.start; $('#reset').disabled = !done && !end && !i && left === steps[0][1] * 1000;
-      stage.style.setProperty('--sky', skyCss(color[k] - (k === 'ready' ? 1 : 0))); setTitle(end && c, done ? S.finished : S[k], BASE); wake(!!end);
+      skyHour = done ? 21.5 : color[k]; setTitle(end && c, done ? S.finished : S[k], BASE); wake(!!end);
     }
     $('#go').onclick = () => { unlock(); if (done) load(); if (end) { left = Math.max(0, end - Date.now()); end = 0; } else end = Date.now() + left; draw(); };
     $('#reset').onclick = load;
@@ -499,10 +547,10 @@ const PAGES = {
 
   world() {
     const byName = n => CITIES.find(c => c.en === n); let names = store.get('cities', null), shift = 0; const s = $('#shift');
-    if (!Array.isArray(names)) names = { ar: ['Cairo', 'Riyadh', 'Dubai', 'London', 'New York'], es: ['Madrid', 'Mexico City', 'Bogota', 'Buenos Aires', 'New York'], fr: ['Paris', 'Montreal', 'Casablanca', 'London', 'New York'], de: ['Berlin', 'London', 'New York', 'Dubai', 'Tokyo'], pt: ['Sao Paulo', 'Lisbon', 'London', 'New York', 'Tokyo'], tr: ['Istanbul', 'Berlin', 'London', 'New York', 'Dubai'], id: ['Jakarta', 'Singapore', 'Tokyo', 'London', 'New York'] }[LANG] || ['London', 'New York', 'Los Angeles', 'Dubai', 'Tokyo'];
+    if (!Array.isArray(names)) names = FIRST;
     const draw = () => {
       const now = Date.now() + shift * 60000, p = zoneParts(now, HERE), a = Math.abs(shift);
-      clockOn($('#clock'), p.hour, p.minute); $('#date').textContent = fdate(now, HERE);
+      clockOn($('#clock'), p.hour, p.minute); $('#date').textContent = fdate(now, HERE); skyHour = shift ? p.hour + p.minute / 60 : null;
       $('#shiftText').textContent = shift ? (shift > 0 ? '+' : '−') + Math.floor(a / 60) + ':' + pad(a % 60) : S.now; $('#now').hidden = !shift;
       $('#cities').replaceChildren(...names.map(byName).filter(Boolean).map(c => cityRow(c, now, dayText(now, c.z) + SEP + diffText(now, c.z), () => { names = names.filter(n => n !== c.en); store.set('cities', names); draw(); })));
       $('#none').hidden = names.length > 0;
@@ -588,7 +636,13 @@ langSel.onchange = () => goLang(langSel.value);
   }
 }
 { const on = $('.tabs [aria-current]'), box = $('.tabs'); if (on) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - on.clientWidth) / 2; }
-if (document.body.dataset.page !== 'workout') { paintSky(); setInterval(paintSky, 60000); } else paintSky();
 options(); PAGES[document.body.dataset.page]?.();
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage([...document.querySelectorAll('.tabs a, .brand')].map(a => new URL(a.href).pathname))).catch(() => {});
+paintSky(); setInterval(paintSky, calm ? 1000 : 120); addEventListener('resize', paintSky);
+{ // install button: one tap where the browser supports it, instructions on iPhone and iPad
+  const b = $('#install'), ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = matchMedia('(display-mode:standalone)').matches || navigator.standalone; let ask;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; }); addEventListener('appinstalled', () => b.hidden = true);
+  if (ios && !app) b.hidden = false;
+  b.onclick = async () => { if (ask) { ask.prompt(); await ask.userChoice; ask = null; b.hidden = true; } else toast(S.iosHow); };
+}
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage([...document.querySelectorAll('.tabs a, .brand')].map(a => new URL(a.href).pathname).concat([...document.scripts].map(s => new URL(s.src)).filter(u => u.pathname.includes('/lang-')).map(u => u.pathname + u.search)))).catch(() => {});
 })();

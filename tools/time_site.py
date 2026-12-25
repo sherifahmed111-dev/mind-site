@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """يولّد موقع أدوات الوقت بـ8 لغات. المصدر في src/time (النصوص في strings.txt).
 التشغيل: python3 tools/build.py . لتغيير الدومين: غيّر DOMAIN هنا بس وشغّل البناء تاني."""
-import hashlib, html, json, os
+import hashlib, html, json, os, shutil
 
 DOMAIN = "mind-egypt.com"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,8 +22,8 @@ OFFER = json.dumps({l: [STR[l]["offerLang"], LANGS[l]] for l in LANGS}, ensure_a
 js = "(()=>{'use strict';\n" + rd("lib.js") + rd("cities.js") + rd("sky.js") + rd("app.js") + rd("more.js") + rd("pages.js") + "})();\n"
 css = rd("app.css")
 VER = hashlib.sha256((js + css + rd("strings.txt") + rd("names.json")).encode()).hexdigest()[:10]
-GROUPS = [("gTimers", ["timer", "focus", "sounds", "workout", "alarm"]), ("gDaily", ["habits", "tasks", "wheel"]), ("gDates", ["calendar", "countdown", "world", "meeting", "age", "dates"])]
-ORDER = ["timer", "focus", "habits", "tasks", "sounds", "calendar", "countdown", "world", "wheel", "alarm", "workout", "meeting", "age", "dates"]
+GROUPS = [("gDaily", ["day", "notes", "tasks", "habits"]), ("gTimers", ["timer", "focus", "sounds", "workout", "alarm", "wheel"]), ("gDates", ["calendar", "countdown", "world", "meeting", "age", "dates"])]
+ORDER = ["day", "notes", "timer", "focus", "tasks", "habits", "sounds", "calendar", "countdown", "world", "wheel", "alarm", "workout", "meeting", "age", "dates"]
 SLUG = {"home": "", **{k: k + "/" for k in ORDER}, "world": "world-clock/", "about": "about/"}
 ICON = {
  "timer": '<path d="M6 3h12M6 21h12M7 3c0 5 10 7 10 18M17 3c0 5-10 7-10 18"/>',
@@ -34,6 +34,8 @@ ICON = {
  "countdown": '<path d="M12 4a8.500 8.500 0 108.500 8.500M12 8v5l3 2M15.500 4.500l.01 0M19 7.500l.01 0"/>',
  "meeting": '<circle cx="8" cy="9" r="3"/><circle cx="16.500" cy="10" r="2.500"/><path d="M2.500 19c.5-4 3-5.500 5.500-5.500s5 1.500 5.500 5.500M15.500 15c3-.5 5.500 1 6 4"/>',
  "age": '<path d="M4 20h16M5 20v-7h14v7M5 16c2 1.500 3.500 1.500 5 0s3-1.500 4.500 0 3 1.500 4.500 0M12 13V9M12 6.500V6"/>',
+ "day": '<circle cx="12" cy="13" r="4"/><path d="M12 5V3M12 23v-2M4 13H2M22 13h-2M6.300 7.300L5 6M19 6l-1.300 1.300M6.300 18.700L5 20M19 20l-1.300-1.300"/>',
+ "notes": '<path d="M9 18h6M10 21h4M12 3a6.500 6.500 0 00-4 11.600c.7.600 1 1.400 1 2.400h6c0-1 .3-1.800 1-2.400A6.500 6.500 0 0012 3z"/>',
  "habits": '<rect x="3.500" y="4" width="17" height="16" rx="4"/><path d="M8 12.500l3 3 5.500-6.500"/>',
  "tasks": '<path d="M4 6.500l1.500 1.500L8 5.500M4 13l1.500 1.500L8 12M12 7h8M12 13.500h8M5 20h.01M12 20h8"/>',
  "sounds": '<path d="M7 15a4 4 0 010-8 5.500 5.500 0 0110.500 1A3.500 3.500 0 0117 15zM8 18.500l-1 2M12.500 18.500l-1 2M17 18.500l-1 2"/>',
@@ -96,6 +98,11 @@ def body(k, L):
         dn = {"ar": "الأحد الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت", "en": "Sun Mon Tue Wed Thu Fri Sat", "es": "dom lun mar mié jue vie sáb", "fr": "dim lun mar mer jeu ven sam", "de": "So Mo Di Mi Do Fr Sa", "pt": "dom seg ter qua qui sex sáb", "tr": "Paz Pzt Sal Çar Per Cum Cmt", "id": "Min Sen Sel Rab Kam Jum Sab"}[L].split(" ")
         wk = "".join(f'<option value="{v}">{dn[a]}{" + " + dn[b] if b is not None else ""}</option>' for v, a, b in import_wk)
         return stage(f'<h1>{s["between"]}</h1>{big("big", "0")}<p id="main">&nbsp;</p><p id="more" role="status">&nbsp;</p>') + "<main>" + sec("", f'<div class="fields"><label>{s["from"]}<input id="a" type="date"></label><label>{s["to"]}<input id="z" type="date"></label></div><label class="check"><input id="inc" type="checkbox">{s["incl"]}</label><p class="result" id="work"></p><p class="note">{s["noHol"]}</p><div class="fields"><label>{s["weekend"]}<select id="wk">{wk}</select></label></div>') + sec(s["addDays"], f'<div class="fields"><label>{s["date"]}<input id="base" type="date"></label><label>{s["nDays"]}<input id="days" type="number" value="100"></label></div><p class="result" id="res" role="status"></p>') + "</main>"
+    if k == "day":
+        lens = "".join(f'<button class="chip" type="button" data-len="{m}">{mins(m)}</button>' for m in (15, 30, 45, 60, 90))
+        return stage(f'<h1 class="title" id="name0">{s["tabDay"]}</h1>{big("big", "", "hidden")}<p id="main" role="status">{s["dDay"]}</p>{row(f"""<button class="btn" id="done" type="button">{s["finishIt"]}</button><button class="btn ghost" id="more10" type="button">{s["plus10"]}</button>""", full, a="id=acts hidden")}') + "<main>" + sec("", f'<form id="set"><label>{s["what"]}<input id="name" maxlength="80" autocomplete="off" placeholder="{s["egDay"]}"></label><label style="margin-top:12px">{s["howMany"]}</label><div class="chips">{lens}<input id="len" type="number" inputmode="numeric" min="1" max="720" value="30" aria-label="{s["howMany"]}" style="width:84px"></div><button class="btn" type="submit" style="margin-top:12px">{s["add"]}</button></form>') + sec(s["myPlan"], f'<p id="end" style="margin:0;font-weight:600"></p><ul class="list" id="list"></ul><div class="row" style="margin-top:14px"><button class="chip" id="brk" type="button">{s["addBreak"]}</button><button class="chip" id="imp" type="button">{s["fromTasks"]}</button></div><div id="extra" hidden><div class="fields"><label>{s["startAt"]}<input id="at" type="time"></label></div><button class="btn ghost" id="fresh" type="button">{s["clearDay"]}</button></div>') + opts(a=True, b=True) + backup + "</main>"
+    if k == "notes":
+        return stage(f'<h1>{s["tabNotes"]}</h1>{big("big", "", "hidden")}<p id="main" role="status">{s["dNotes"]}</p>') + "<main>" + sec("", f'<form id="set"><label>{s["noteLab"]}<textarea class="short" id="txt" maxlength="4000" placeholder="{s["egNote"]}"></textarea></label><label style="margin-top:10px">{s["remind"]}<input id="when" type="datetime-local"></label><div class="chips" style="margin-top:8px"><button class="chip" id="c1" type="button">{s["in1h"]}</button><button class="chip" id="c2" type="button">{s["tonight"]}</button><button class="chip" id="c3" type="button">{s["tomorrow"]}</button></div><button class="btn" type="submit" style="margin-top:12px">{s["save"]}</button></form>') + sec("", f'<label id="find" hidden>{s["find"]}<input id="q" type="search" autocomplete="off"></label><p id="none" hidden>{s["noHit"]}</p><ul class="list" id="list"></ul><p class="note">{s["phoneNote"]}</p>') + backup + "</main>"
     if k == "habits":
         return stage(f'<h1>{s["tabHabits"]}</h1>{big("big", "", "hidden")}<p id="main" role="status">{s["dHabits"]}</p>') + "<main>" + sec("", addform(s["newHabit"], s["egHabit"]) + '<ul class="list" id="list"></ul>') + backup + "</main>"
     if k == "tasks":
@@ -115,13 +122,14 @@ CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; 
 
 def lang_js(L):
     skip = ("ti", "a1", "a2", "a3", "a4", "a5")
-    return "try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('time.opt')||'{}').theme||'auto'}catch{}\n" + f"window.STR={json.dumps({a: b for a, b in STR[L].items() if not (a.startswith(skip) and a != 'time' and a != 'timeUp')}, ensure_ascii=False)};window.LANGS={OFFER};window.NAMES={json.dumps(NAMES.get(L, {}), ensure_ascii=False)};\n"
+    return "addEventListener('error',e=>{try{if(!sessionStorage.heal&&/\\/assets\\/t\\//.test(e.filename||(e.target&&(e.target.src||e.target.href))||'')){sessionStorage.heal=1;(self.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):Promise.resolve()).finally(()=>location.reload())}}catch{}},true);\n" + "try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('time.opt')||'{}').theme||'auto'}catch{}\n" + f"window.STR={json.dumps({a: b for a, b in STR[L].items() if not (a.startswith(skip) and a != 'time' and a != 'timeUp')}, ensure_ascii=False)};window.LANGS={OFFER};window.NAMES={json.dumps(NAMES.get(L, {}), ensure_ascii=False)};\n"
 
 def page(k, L):
     s, p = STR[L], pre(L); url = lambda l: SITE + pre(l) + SLUG[k]
     ti = s["about"] if k == "about" else s["ti" + cap(k)]
-    de = s["a1t"] if k == "about" else (s["tiHome"] + ". " if k == "home" else s["d" + cap(k)] + " ") + s["free"]
-    if k in ("home", "about"): ti += " | " + s["brand"]
+    de = s["a1t"] if k == "about" else (s["slogan"] + ". " + s["tiHome"] + ". " if k == "home" else s["d" + cap(k)] + " ") + s["free"]
+    if k == "home": ti = s["brand"] + ": " + s["slogan"]
+    if k == "about": ti += " | " + s["brand"]
     tabs = "".join(f'<a href="{p}{SLUG[t]}"{" aria-current=page" if t == k else ""}>{e(s["tab" + cap(t)])}</a>' for t in ORDER)
     alt = "".join(f'<link rel="alternate" hreflang="{l}" href="{url(l)}">' for l in LANGS)
     return f'''<!doctype html>
@@ -132,12 +140,12 @@ def page(k, L):
 <link rel="canonical" href="{url(L)}">{alt}<link rel="alternate" hreflang="x-default" href="{url("en")}">
 <meta property="og:title" content="{e(ti)}"><meta property="og:description" content="{e(de)}"><meta property="og:url" content="{url(L)}"><meta property="og:type" content="website"><meta property="og:image" content="{SITE}/assets/t/icon-512.png">
 <meta name="theme-color" content="#1565ac"><link rel="manifest" href="/assets/t/{L}.webmanifest"><link rel="icon" href="/assets/t/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/t/icon-192.png">
-<link rel="stylesheet" href="/assets/t/app.css?v={VER}"><script src="/assets/t/lang-{L}.js?v={VER}"></script>
+<link rel="stylesheet" href="/assets/t/v/{VER}/app.css"><script src="/assets/t/v/{VER}/lang-{L}.js"></script>
 </head><body data-page="{k}">
-<header class="top"><div class="wrap"><div class="bar"><a class="brand" href="{p}">{e(s["brand"])}</a><select id="lang" aria-label="{e(s["language"])}">{"".join(f'<option value="{l}" lang="{l}"{" selected" if l == L else ""}>{n}</option>' for l, n in LANGS.items())}</select></div><nav class="tabs" aria-label="{e(s["tools"])}">{tabs}</nav></div></header>
+<header class="top"><div class="wrap"><div class="bar"><a class="brand" href="{p}"><span>{e(s["brand"])}</span><small>{e(s["slogan"])}</small></a><select id="lang" aria-label="{e(s["language"])}">{"".join(f'<option value="{l}" lang="{l}"{" selected" if l == L else ""}>{n}</option>' for l, n in LANGS.items())}</select></div><nav class="tabs" aria-label="{e(s["tools"])}">{tabs}</nav></div></header>
 {body(k, L)}
 <footer><div class="wrap"><button class="btn ghost" id="install" type="button" hidden>{e(s["install"])}</button><br><a href="{p}about/">{e(s["about"])}</a><div class="langs">{"".join(f'<a href="{pre(l)}{SLUG[k]}" lang="{l}" hreflang="{l}">{n}</a>' for l, n in LANGS.items() if l != L)}</div></div></footer>
-<script src="/assets/t/app.js?v={VER}" defer></script>
+<script src="/assets/t/v/{VER}/app.js" defer></script>
 </body></html>
 '''
 
@@ -149,18 +157,22 @@ def build():
     for L in LANGS:
         for k, sl in SLUG.items():
             out((pre(L) + sl)[1:] + "index.html", page(k, L)); urls.append(pre(L) + sl)
-        out(f"assets/t/{L}.webmanifest", json.dumps({"name": STR[L]["brand"], "short_name": STR[L]["brand"], "lang": L, "dir": "rtl" if L == "ar" else "ltr", "start_url": pre(L), "scope": "/", "display": "standalone", "background_color": "#1565ac", "theme_color": "#1565ac", "shortcuts": [{"name": STR[L]["tab" + cap(t)], "url": pre(L) + SLUG[t], "icons": [{"src": "/assets/t/icon-192.png", "sizes": "192x192"}]} for t in ("timer", "focus", "habits", "tasks")], "icons": [{"src": f"/assets/t/icon-{z}.png", "sizes": f"{z}x{z}", "type": "image/png"} for z in (192, 512)]}, ensure_ascii=False))
-    for L in LANGS: out(f"assets/t/lang-{L}.js", lang_js(L))
-    out("assets/t/app.js", js); out("assets/t/app.css", css)
-    files = [f"/assets/t/app.css?v={VER}", f"/assets/t/app.js?v={VER}"] + [f"/assets/t/readex-pro-{x}-wght-normal.woff2" for x in ("arabic", "latin", "latin-ext")]
+        out(f"assets/t/{L}.webmanifest", json.dumps({"name": STR[L]["brand"], "short_name": STR[L]["brand"], "lang": L, "dir": "rtl" if L == "ar" else "ltr", "start_url": pre(L), "scope": "/", "display": "standalone", "background_color": "#1565ac", "theme_color": "#1565ac", "shortcuts": [{"name": STR[L]["tab" + cap(t)], "url": pre(L) + SLUG[t], "icons": [{"src": "/assets/t/icon-192.png", "sizes": "192x192"}]} for t in ("day", "notes", "timer", "focus")], "icons": [{"src": f"/assets/t/icon-{z}.png", "sizes": f"{z}x{z}", "type": "image/png"} for z in (192, 512)]}, ensure_ascii=False))
+    for L in LANGS: out(f"assets/t/v/{VER}/lang-{L}.js", lang_js(L))
+    out(f"assets/t/v/{VER}/app.js", js); out(f"assets/t/v/{VER}/app.css", css.replace("url(readex", "url(../../readex"))
+    hist = os.path.join(ROOT, "assets/t/v/versions.json"); old = json.load(open(hist)) if os.path.exists(hist) else []
+    keep = ([VER] + [v for v in old if v != VER])[:4]; out("assets/t/v/versions.json", json.dumps(keep))
+    for v in os.listdir(os.path.dirname(hist)):
+        if v not in keep and v != "versions.json": shutil.rmtree(os.path.join(os.path.dirname(hist), v))
+    files = [f"/assets/t/v/{VER}/app.css", f"/assets/t/v/{VER}/app.js"] + [f"/assets/t/readex-pro-{x}-wght-normal.woff2" for x in ("arabic", "latin", "latin-ext")]
     # Only the time pages are handled. The visitor's own language is saved for offline use.
     out("sw.js", f'''const C='time-{VER}',A={json.dumps(files)},P=new Set({json.dumps(urls)});
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('time-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('message',e=>{{if(Array.isArray(e.data))e.waitUntil(caches.open(C).then(c=>Promise.all(e.data.filter(p=>P.has(p)||p.startsWith('/assets/t/lang-')).map(p=>c.match(p).then(r=>r||c.add(p))))).catch(()=>{{}}));}});
+self.addEventListener('message',e=>{{if(Array.isArray(e.data))e.waitUntil(caches.open(C).then(c=>Promise.all(e.data.filter(p=>P.has(p)||p.startsWith('/assets/t/v/')).map(p=>c.match(p).then(r=>r||c.add(p))))).catch(()=>{{}}));}});
 self.addEventListener('fetch',e=>{{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
 if(A.includes(u.pathname+u.search))e.respondWith(caches.match(u.pathname+u.search).then(r=>r||fetch(e.request)));
-else if(u.pathname.startsWith('/assets/t/lang-'))e.respondWith(caches.match(u.pathname+u.search).then(r=>r||fetch(e.request).then(r=>{{if(r.ok){{const k=r.clone();e.waitUntil(caches.open(C).then(c=>c.put(u.pathname+u.search,k)));}}return r;}})));
+else if(u.pathname.startsWith('/assets/t/v/'))e.respondWith(caches.match(u.pathname+u.search).then(r=>r||fetch(e.request).then(r=>{{if(r.ok){{const k=r.clone();e.waitUntil(caches.open(C).then(c=>c.put(u.pathname+u.search,k)));}}return r;}})));
 else if(P.has(u.pathname))e.respondWith(fetch(e.request).then(r=>{{if(r.ok){{const k=r.clone();e.waitUntil(caches.open(C).then(c=>c.put(u.pathname,k)));}}return r;}}).catch(()=>caches.match(u.pathname)));}});
 ''')
     return urls

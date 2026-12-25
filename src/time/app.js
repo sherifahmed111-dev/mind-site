@@ -5,14 +5,18 @@ const unit = (n, u) => new Intl.NumberFormat(LOC, { style: 'unit', unit: u, unit
 const fnum = n => new Intl.NumberFormat(LOC).format(n);
 const SEP = AR ? '، ' : ', ';
 const $ = (s, r = document) => r.querySelector(s);
+const say = (n, v) => { if (n.textContent !== v) n.textContent = v; }; // touching a button's text mid-tap can cancel the tap
+const need = i => { i.focus(); toast(S.typeFirst); };
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+// A phone with an unusual language setting must never stop the page.
+const userLoc = (() => { try { return Intl.getCanonicalLocales(navigator.language)[0]; } catch { return LOC; } })();
 const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('time.' + k)); return v ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('time.' + k, JSON.stringify(v)); } catch {} }
 };
 const fdate = (ms, tz, o) => new Intl.DateTimeFormat(LOC, { timeZone: tz, ...(o || { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }).format(ms);
-const opt = { sound: 's1', vol: 70, h12: new Intl.DateTimeFormat(navigator.language, { hour: 'numeric' }).resolvedOptions().hour12 !== false, ...store.get('opt', {}) };
+const opt = { sound: 's1', vol: 70, h12: new Intl.DateTimeFormat(userLoc, { hour: 'numeric' }).resolvedOptions().hour12 !== false, ...store.get('opt', {}) };
 const setOpt = (k, v) => { opt[k] = v; store.set('opt', opt); };
 const ftime = (ms, tz) => new Intl.DateTimeFormat(LOC, { timeZone: tz, hour: 'numeric', minute: '2-digit', hourCycle: opt.h12 ? 'h12' : 'h23' }).format(ms);
 const cityName = c => AR ? c.ar : (window.NAMES || {})[c.en] || c.en;
@@ -100,7 +104,7 @@ function fullscreen(stage, btn) {
 }
 
 function cityPicker(input, box, onPick) {
-  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0655]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
   const show = () => {
     const q = norm(input.value.trim()); box.replaceChildren(); box.hidden = !q; if (!q) return;
     const score = c => [c.en, c.ar, cityName(c)].some(s => norm(s).startsWith(q)) ? 0 : [c.en, c.ar, c.cen, c.car, cityName(c), country(c)].some(s => s && norm(s).includes(q)) ? 1 : 9;

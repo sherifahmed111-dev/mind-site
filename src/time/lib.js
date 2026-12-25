@@ -39,9 +39,9 @@ function streak(days, today) {
   return n;
 }
 function icsStamp(ms) { return new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, ''); }
-function ics(title, start, mins, stamp) {
+function ics(title, start, mins, stamp, alarm) {
   const esc = s => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Time Tools//EN', 'BEGIN:VEVENT', 'UID:' + start + '-' + stamp + '@time-tools', 'DTSTAMP:' + icsStamp(stamp), 'DTSTART:' + icsStamp(start), 'DTEND:' + icsStamp(start + mins * 60000), 'SUMMARY:' + esc(title), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mind//EN', 'BEGIN:VEVENT', 'UID:' + start + '-' + stamp + '@time-tools', 'DTSTAMP:' + icsStamp(stamp), 'DTSTART:' + icsStamp(start), 'DTEND:' + icsStamp(start + mins * 60000), 'SUMMARY:' + esc(title), ...(alarm ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(title), 'TRIGGER:PT0S', 'END:VALARM'] : []), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
 function readLink(hash) {
   const q = new URLSearchParams(hash.replace(/^#/, '')), t = Number(q.get('t'));
@@ -77,3 +77,13 @@ const dayOfYear = n => n - Date.UTC(new Date(n * 864e5).getUTCFullYear(), 0, 1) 
 function monthRows(y, m, first) { const a = Date.UTC(y, m, 1) / 864e5, z = Date.UTC(y, m + 1, 0) / 864e5, rows = []; for (let d = a - (dow(a) - first + 7) % 7; d <= z; d += 7) rows.push([0, 1, 2, 3, 4, 5, 6].map(i => d + i)); return rows; }
 // Fair pick: every index 0..n-1 is equally likely (values that would skew the result are thrown away).
 function fairIndex(n, rand32) { const lim = Math.floor(4294967296 / n) * n; let v; do v = rand32(); while (v >= lim); return v % n; }
+// Day plan: lays items end to end from `at`. Finished items end when they really ended; the running one stretches to now if it is late, so everything after it moves by itself.
+function flow(items, at, now) {
+  let cur = at, live = -1;
+  const out = items.map((it, i) => {
+    if (it.done) { const e = Math.max(it.done, 0), s = Math.min(cur, e); cur = e; return { s, e }; }
+    if (live < 0) { live = i; const s = cur, due = s + it.min * 60000, e = now >= s ? Math.max(due, now) : due; cur = e; return { s, e, due }; }
+    const s = cur, e = s + it.min * 60000; cur = e; return { s, e };
+  });
+  return { rows: out, live, end: cur };
+}

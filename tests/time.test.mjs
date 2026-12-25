@@ -1,7 +1,7 @@
 // node tests/time.test.mjs  — compares our time maths with Python's zoneinfo (an independent implementation).
 import { readFileSync } from 'fs'; import { execFileSync } from 'child_process'; import assert from 'assert';
 const src = n => readFileSync(new URL('../src/time/' + n, import.meta.url), 'utf8');
-const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow}')();
+const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow,flow}')();
 const zones = [...new Set(L.CITIES.map(c => c.z))];
 const py = `
 import json,sys,random
@@ -59,4 +59,8 @@ for (const [d, w, y] of wk) { const n = L.toDay(d); assert.equal(L.isoWeek(n), w
 for (const first of [0, 1, 6]) for (let y = 1900; y < 2201; y += 7) for (let m = 0; m < 12; m++) { const r = L.monthRows(y, m, first).flat(), len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); assert.equal(r.filter(n => new Date(n * 864e5).getUTCMonth() === m).length, len); assert.equal(L.dow(r[0]), first); }
 { const { webcrypto } = await import('crypto'), n = 7, N = 140000, c = Array(n).fill(0); for (let i = 0; i < N; i++) c[L.fairIndex(n, () => webcrypto.getRandomValues(new Uint32Array(1))[0])]++; const chi = c.reduce((a, x) => a + (x - N / n) ** 2 / (N / n), 0); console.log('wheel fairness chi2', chi.toFixed(1), '(should stay under 30)'); assert.ok(chi < 30); assert.equal(L.fairIndex(7, (v => () => v.shift())([4294967295, 8])), 1); }
 assert.deepEqual(L.planSteps(20, 10, 2), [['ready', 10, 1], ['work', 20, 1], ['rest', 10, 1], ['work', 20, 2]]);
+{ const M = 60000, it = [{ min: 30 }, { min: 20 }, { min: 10 }], f = (a, now) => { const r = L.flow(a, 0, now); return [r.live, r.end / M, r.rows.map(x => x.s / M + '-' + x.e / M).join()]; };
+  assert.deepEqual(f(it, -5 * M), [0, 60, '0-30,30-50,50-60']); assert.deepEqual(f(it, 45 * M), [0, 75, '0-45,45-65,65-75']);
+  assert.deepEqual(f([{ min: 30, done: 20 * M }, ...it.slice(1)], 25 * M), [1, 50, '0-20,20-40,40-50']); assert.deepEqual(f([{ min: 30, done: 20 * M }], 90 * M), [-1, 20, '0-20']); assert.deepEqual(L.flow([], 5, 9), { rows: [], live: -1, end: 5 }); }
+assert.ok(L.ics('x', 1.8e12, 15, 1.8e12, true).includes('BEGIN:VALARM'));
 assert.deepEqual(bad, {}); console.log('all passed');

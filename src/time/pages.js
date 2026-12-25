@@ -32,6 +32,7 @@ const PAGES = {
       live('focus', fo?.end > now ? clock(fo.end - now) : (days[dayKey(now)] || 0) + ' ' + S.mToday);
       live('alarm', na ? ftime(na.at, HERE) : S.noAlarm);
       const hs = getHabits(), tk = getTasks(), dk = dayKey(now); live('habits', hs.length ? hs.filter(h => h.d[dk]).length + ' / ' + hs.length : S.newHabit); live('tasks', tk.length ? tk.filter(x => x.done).length + ' / ' + tk.length : S.newTask); live('calendar', t('weekN', isoWeek(toDay(dk))));
+      const pl = todayPlan(), fl = flow(pl.items, pl.at, now), li = pl.items[fl.live]; live('day', li ? li.n + ' · ' + t('until', ftime(fl.rows[fl.live].e, HERE)) : S.dayIdle); const nt = getNotes(), nx = nt.filter(n => n.at > now).sort((a, b) => a.at - b.at)[0]; live('notes', nx ? nx.n.slice(0, 40) + ' · ' + ftime(nx.at, HERE) : nt.length ? nt.length + ' ' + S.nNotes : S.noteLab);
       live('workout', w.w + ' / ' + w.r + ' × ' + w.n);
       const names = store.get('cities', null) || FIRST, list = names.map(n => CITIES.find(c => c.en === n)).filter(c => c && c.z !== HERE).slice(0, 2);
       live('world', list.map(c => cityName(c) + ' ' + ftime(now, c.z)).join(' · '));
@@ -49,6 +50,7 @@ const PAGES = {
     if (!Array.isArray(ts) || !ts.length) ts = [fresh(300000)];
     const q = Number(new URLSearchParams(location.hash.slice(1)).get('m'));
     if (q > 0 && q < 1440) { if (!ts[0].end) ts[0] = fresh(q * 60000); else ts.push(fresh(q * 60000)); history.replaceState(null, '', location.pathname); }
+    const auto = q > 0 && q < 1440 && ts.find(o => !o.end && o.dur === q * 60000 && Date.now() - o.id < 5000); if (auto) auto.end = Date.now() + auto.left;
     const save = () => store.set('timers', ts), left = o => o.end ? o.end - Date.now() : o.left;
     const label = o => o.rang ? S.stopSound : o.end ? S.pause : o.left < o.dur ? S.resume : S.start;
     const quiet = () => { if (!ts.some(o => o.rang)) hush(); };
@@ -63,8 +65,8 @@ const PAGES = {
       const m = ts[0], txt = clock(left(m));
       num(big, txt); big.classList.toggle('long', txt.length > 5); big.classList.toggle('ringing', m.rang);
       skyHour = m.rang ? 18.6 : m.end || m.left < m.dur ? dayOf(1 - left(m) / m.dur) : null;
-      $('#go').textContent = label(m); $('#reset').disabled = !m.end && !m.rang && m.left === m.dur;
-      $('#main').textContent = m.rang ? S.timeUp : m.name || '';
+      say($('#go'), label(m)); $('#reset').disabled = !m.end && !m.rang && m.left === m.dur;
+      say($('#main'), m.rang ? S.timeUp : m.name || '');
       const key = ts.slice(1).map(o => o.id + label(o)).join();
       if (list.dataset.k !== key) {
         list.dataset.k = key;
@@ -118,8 +120,8 @@ const PAGES = {
       $('#bars').setAttribute('aria-label', week.map((d, i) => fdate(+d, HERE, { weekday: 'long' }) + ': ' + v[i]).join(SEP));
     }
     function draw() {
-      const c = clock(left()); skyHour = st.end || st.left < st.dur ? (st.k === 'f' ? dayOf(1 - left() / st.dur) : 21) : null; num($('#big'), c); $('#big').classList.toggle('long', c.length > 5); $('#phase').textContent = ringing ? t('doneNext', names[st.k]) : names[st.k];
-      $('#go').textContent = st.end ? S.pause : st.left < st.dur ? S.resume : S.start;
+      const c = clock(left()); skyHour = st.end || st.left < st.dur ? (st.k === 'f' ? dayOf(1 - left() / st.dur) : 21) : null; num($('#big'), c); $('#big').classList.toggle('long', c.length > 5); say($('#phase'), ringing ? t('doneNext', names[st.k]) : names[st.k]);
+      say($('#go'), st.end ? S.pause : st.left < st.dur ? S.resume : S.start);
       [...$('#dots').children].forEach((d, i) => d.classList.toggle('on', i < (st.k === 'l' ? 4 : st.n % 4)));
       setTitle(st.end && c, names[st.k], BASE); wake(!!st.end);
     }
@@ -170,8 +172,8 @@ const PAGES = {
     const load = () => { steps = planSteps(cfg.w, cfg.r, cfg.n); i = 0; end = 0; left = steps[0][1] * 1000; beeped = 99; done = false; const s = steps.reduce((a, x) => a + x[1], 0); $('#total').textContent = t('total', clock(s * 1000)); document.querySelectorAll('[data-plan]').forEach(b => b.setAttribute('aria-pressed', b.dataset.plan === [cfg.w, cfg.r, cfg.n].join('-'))); draw(); };
     function draw() {
       const [k, , r] = steps[i], ms = done ? 0 : end ? end - Date.now() : left, c = clock(ms);
-      num($('#big'), c); $('#phase').textContent = done ? S.finished : S[k]; $('#round').textContent = t('round', r + ' / ' + cfg.n);
-      $('#go').textContent = done ? S.start : end ? S.pause : i || left < steps[0][1] * 1000 ? S.resume : S.start; $('#reset').disabled = !done && !end && !i && left === steps[0][1] * 1000;
+      num($('#big'), c); say($('#phase'), done ? S.finished : S[k]); say($('#round'), t('round', r + ' / ' + cfg.n));
+      say($('#go'), done ? S.start : end ? S.pause : i || left < steps[0][1] * 1000 ? S.resume : S.start); $('#reset').disabled = !done && !end && !i && left === steps[0][1] * 1000;
       skyHour = done ? 21.5 : color[k]; setTitle(end && c, done ? S.finished : S[k], BASE); wake(!!end);
     }
     $('#go').onclick = () => { unlock(); if (done) load(); if (end) { left = Math.max(0, end - Date.now()); end = 0; } else end = Date.now() + left; draw(); };
@@ -241,7 +243,7 @@ const PAGES = {
     const list = a => [a.y && unit(a.y, 'year'), a.m && unit(a.m, 'month'), (a.d || !(a.y || a.m)) && unit(a.d, 'day')].filter(Boolean).join(SEP);
     const draw = () => {
       if (Number.isNaN(b)) return; const n = today(), a = ymd(b, n), nb = nextBirthday(b, n), days = n - b;
-      num($('#big'), String(a.y)); $('#main').textContent = list(a);
+      num($('#big'), String(a.y)); say($('#main'), list(a));
       $('#facts').replaceChildren(...[[S.lived, [unit(days, 'day'), unit(Math.floor(days / 7), 'week'), unit(days * 24, 'hour')].join(SEP)], [S.bornOn, dfmt(b, { weekday: 'long' })], [S.nextB, nb === n ? S.bToday : t('left', unit(nb - n, 'day')) + SEP + dfmt(nb, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })]].map(([k, v]) => el('li', { className: 't-item' }, el('div', {}, el('span', { className: 'name', textContent: k }), el('b', { textContent: v })))));
       $('#acts').hidden = $('#out').hidden = false; $('#big').hidden = false;
     };
@@ -257,7 +259,7 @@ const PAGES = {
       let a = toDay($('#a').value), z = toDay($('#z').value); if (Number.isNaN(a) || Number.isNaN(z)) return;
       if (a > z) [a, z] = [z, a]; const end = z + ($('#inc').checked ? 1 : 0), n = end - a, d = ymd(a, end);
       num($('#big'), String(n)); $('#big').classList.toggle('long', String(n).length > 5);
-      $('#main').textContent = new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(n).filter(p => p.type === 'unit').map(p => p.value).join('').trim();
+      say($('#main'), new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(n).filter(p => p.type === 'unit').map(p => p.value).join('').trim());
       $('#more').textContent = [d.y && unit(d.y, 'year'), d.m && unit(d.m, 'month'), unit(d.d, 'day')].filter(Boolean).join(SEP) + (n > 6 ? ' (' + unit(Math.floor(n / 7), 'week') + (n % 7 ? SEP + unit(n % 7, 'day') : '') + ')' : '');
       $('#work').textContent = t('workdays', fnum(workdays(a, end, wk.value.split(',').map(Number))));
     };
@@ -279,6 +281,7 @@ langSel.onchange = () => goLang(langSel.value);
   }
 }
 { const on = $('.tabs [aria-current]'), box = $('.tabs'); if (on) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - on.clientWidth) / 2; }
+addEventListener('pointerdown', unlock, { passive: true });
 options(); backupUI(); (PAGES[document.body.dataset.page] || MORE[document.body.dataset.page])?.();
 paintSky(); setInterval(paintSky, calm ? 1000 : 120); addEventListener('resize', paintSky);
 { // install button: one tap where the browser supports it, instructions on iPhone and iPad

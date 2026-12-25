@@ -1,4 +1,4 @@
-const KEYS = ['opt', 'timers', 'sw', 'focus', 'focusCfg', 'focusDays', 'focusTask', 'alarms', 'workout', 'cities', 'meet', 'weekend', 'habits', 'tasks', 'wheel', 'mix', 'week1', 'lang'];
+const KEYS = ['opt', 'timers', 'sw', 'focus', 'focusCfg', 'focusDays', 'focusTask', 'alarms', 'workout', 'cities', 'meet', 'weekend', 'habits', 'tasks', 'wheel', 'mix', 'week1', 'lang', 'plan', 'notes', 'draft'];
 const arr = (k, ok) => { const v = store.get(k, []); return Array.isArray(v) ? v.filter(ok) : []; };
 const getHabits = () => arr('habits', h => h && typeof h.n === 'string' && h.d && typeof h.d === 'object');
 const getTasks = () => arr('tasks', x => x && typeof x.n === 'string');
@@ -13,11 +13,14 @@ function backupUI() {
     const file = f.files[0]; f.value = ''; if (!file) return; let j;
     try { if (file.size > 2e6) throw 0; j = JSON.parse(await file.text()); if (j.app !== 'time-tools' || !j.data || typeof j.data !== 'object') throw 0; } catch { return toast(S.badFile); }
     if (!confirm(S.restoreQ)) return;
-    const list = ['timers', 'alarms', 'cities', 'meet', 'habits', 'tasks', 'wheel'];
+    const list = ['timers', 'alarms', 'cities', 'meet', 'habits', 'tasks', 'wheel', 'notes'];
     for (const k of KEYS) if (Object.hasOwn(j.data, k) && list.includes(k) === Array.isArray(j.data[k])) store.set(k, j.data[k]);
     location.reload();
   };
 }
+const getNotes = () => arr('notes', n => n && typeof n.n === 'string');
+// Today's plan. A plan from an earlier day keeps only what was not finished.
+const todayPlan = () => { const p = store.get('plan', null), d = dayKey(Date.now()), items = p && Array.isArray(p.items) ? p.items.filter(i => i && typeof i.n === 'string' && i.min > 0) : []; return p && p.d === d && Number.isFinite(p.at) ? { d, at: p.at, items } : { d, at: Math.ceil(Date.now() / 300000) * 300000, items: items.filter(i => !i.done) }; };
 const keepData = () => navigator.storage?.persist?.().catch(() => {});
 const xBtn = (name, fn) => { const x = el('button', { className: 'x', type: 'button', textContent: '×', onclick: fn }); x.setAttribute('aria-label', t('remove', name)); return x; };
 
@@ -70,8 +73,68 @@ function mixUI(onChange = () => {}) {
 }
 
 const MORE = {
+  day() {
+    let p = todayPlan(), rang = 0; const save = () => store.set('plan', p), hm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+    const put = (n, min) => { if (p.items.length > 39) { toast(S.max); return false; } if (!p.items.length) p.at = Math.floor(Date.now() / 60000) * 60000; else if (p.items.every(i => i.done)) p.items.at(-1).done = Math.max(p.items.at(-1).done, Date.now()); p.items.push({ id: Date.now() + Math.random(), n, min }); return true; };
+    let key = '';
+    function draw() {
+      const now = Date.now(), f = flow(p.items, p.at, now), it = p.items[f.live], row = f.rows[f.live], big = $('#big');
+      $('#acts').hidden = !it; $('#extra').hidden = !p.items.length; big.hidden = !it;
+      if (it) {
+        const wait = now < row.s, over = now > row.due, c = clock(wait ? row.s - now : over ? now - row.due : row.due - now);
+        num(big, (over ? '+' : '') + c); big.classList.toggle('long', c.length > 4); say($('#name0'), it.n); say($('#main'), wait ? t('startsIn', ftime(row.s, HERE)) : over ? S.late : t('until', ftime(row.due, HERE)));
+        skyHour = wait ? null : dayOf((now - row.s) / (row.due - row.s)); if (over && rang !== it.id) { rang = it.id; if (now - row.due < 60000) { beep(); buzz([200, 100, 200]); } } setTitle(!wait && (over ? '+' : '') + c, it.n, BASE);
+      } else { say($('#name0'), S.tabDay); say($('#main'), p.items.length ? S.allDone : S.dayIdle); skyHour = p.items.length ? 18.6 : null; setTitle('', '', BASE); }
+      say($('#end'), it ? t('endAt', ftime(f.end, HERE)) : ''); if (document.activeElement !== $('#at')) $('#at').value = hm(p.at);
+      const k = JSON.stringify([p.items.map((i, x) => [i.id, i.done, i.min, ftime(f.rows[x].s, HERE), ftime(f.rows[x].e, HERE)]), f.live]); if (k === key) return; key = k;
+      $('#list').replaceChildren(...p.items.map((i, x) => {
+        const cb = el('input', { type: 'checkbox', checked: !!i.done, onchange: () => { if (cb.checked) i.done = Math.max(Date.now(), 1); else delete i.done; save(); draw(); } }); cb.setAttribute('aria-label', i.n);
+        const prev = p.items[x - 1], up = el('button', { className: 'x', type: 'button', textContent: '↑', hidden: !!i.done || !prev || !!prev.done, onclick: () => { p.items.splice(x - 1, 2, i, prev); save(); draw(); } }); up.setAttribute('aria-label', S.up + SEP + i.n);
+        return el('li', { className: 'slot' + (i.done ? ' done' : '') + (x === f.live ? ' live' : '') }, cb, el('div', {}, el('small', { textContent: ftime(f.rows[x].s, HERE) + ' – ' + ftime(f.rows[x].e, HERE) }), el('b', { textContent: i.n })), up, xBtn(i.n, () => { p.items = p.items.filter(o => o !== i); save(); draw(); }));
+      }));
+    }
+    let min = 30; const mark = () => document.querySelectorAll('[data-len]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.len === min));
+    document.querySelectorAll('[data-len]').forEach(b => b.onclick = () => { min = +b.dataset.len; $('#len').value = min; mark(); }); $('#len').oninput = () => { min = Math.round(+$('#len').value); mark(); }; mark();
+    $('#set').onsubmit = e => { e.preventDefault(); const n = $('#name').value.trim(); if (!n) return need($('#name')); if (!(min >= 1 && min <= 720)) { $('#len').focus(); return toast('1–720'); } if (put(n, min)) { $('#name').value = ''; $('#name').focus(); save(); keepData(); draw(); } };
+    $('#done').onclick = () => { const f = flow(p.items, p.at, Date.now()), it = p.items[f.live]; if (!it) return; if (Date.now() < f.rows[f.live].s) p.at = Math.min(p.at, Date.now()); it.done = Date.now(); buzz(40); save(); draw(); };
+    $('#more10').onclick = () => { const f = flow(p.items, p.at, Date.now()), it = p.items[f.live]; if (!it) return; it.min = Math.min(720, Math.max(it.min, Math.ceil((Date.now() - f.rows[f.live].s) / 60000)) + 10); rang = 0; save(); draw(); };
+    $('#brk').onclick = () => { if (!p.items.length) return need($('#name')); const f = flow(p.items, p.at, Date.now()); if (p.items.length > 39) return toast(S.max); if (f.live < 0) put(S.brk, 10); else p.items.splice(f.live + 1, 0, { id: Date.now() + Math.random(), n: S.brk, min: 10 }); save(); draw(); };
+    $('#imp').onclick = () => { const have = new Set(p.items.map(i => i.n)), ts = getTasks().filter(x => !x.done && !have.has(x.n)); if (!ts.length) return toast(S.noUndone); for (const x of ts) if (!put(x.n, 30)) break; save(); draw(); };
+    $('#at').onchange = e => { const [h, m] = e.target.value.split(':').map(Number); if (!Number.isFinite(h)) return; const d = new Date(); d.setHours(h, m, 0, 0); p.at = +d; save(); e.target.blur(); draw(); };
+    $('#fresh').onclick = () => { if (confirm(S.clearDayQ)) { p = { d: dayKey(Date.now()), at: Date.now(), items: [] }; save(); draw(); } };
+    fullscreen($('.stage'), $('#full'));
+    ticker(() => { if (p.d !== dayKey(Date.now()) && !p.items.some(i => !i.done)) { p = todayPlan(); save(); } draw(); }, 500);
+  },
+
+  notes() {
+    let ns = getNotes(), editing = null; const save = () => store.set('notes', ns), box = $('#txt'), at = $('#when'), q = $('#q');
+    const local = ms => dayKey(ms) + 'T' + pad(new Date(ms).getHours()) + ':' + pad(new Date(ms).getMinutes());
+    const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0655]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    const cal = n => { const a = el('a', { href: URL.createObjectURL(new Blob([ics(n.n.replace(/\s+/g, ' ').slice(0, 120), n.at, 15, Date.now(), true)], { type: 'text/calendar' })), download: 'reminder.ics' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+    box.value = store.get('draft', ''); if (typeof box.value !== 'string') box.value = '';
+    box.oninput = () => store.set('draft', box.value);
+    const next = (h, plus) => { const d = new Date(); d.setDate(d.getDate() + plus); d.setHours(h, 0, 0, 0); if (+d <= Date.now()) d.setDate(d.getDate() + 1); return +d; };
+    $('#c1').onclick = () => at.value = local(Date.now() + 36e5); $('#c2').onclick = () => at.value = local(next(20, 0)); $('#c3').onclick = () => at.value = local(next(9, 1));
+    let shown = '';
+    function draw() {
+      const now = Date.now(), k = norm(q.value.trim()), hit = ns.filter(n => !k || norm(n.n).includes(k)), due = n => n.at && n.at <= now;
+      num($('#big'), String(ns.length)); $('#big').hidden = !ns.length; say($('#main'), ns.length ? S.nNotes : S.noNotes); $('#find').hidden = ns.length < 4 && !k; $('#none').hidden = !k || hit.length > 0;
+      const rank = n => n.at ? (n.at <= now ? 0 : 1) : 2; hit.sort((a, b) => rank(a) - rank(b) || (a.at && b.at ? a.at - b.at : b.id - a.id));
+      const key = JSON.stringify([hit, hit.map(due), dayKey(now)]); if (key === shown) return; shown = key;
+      $('#list').replaceChildren(...hit.map(n => el('li', { className: 'noteitem' + (due(n) ? ' due' : '') }, el('p', { textContent: n.n }), n.at ? el('small', { textContent: (due(n) ? S.overdue + ' · ' : '') + fdate(n.at, HERE, { weekday: 'long', day: 'numeric', month: 'long' }) + SEP + ftime(n.at, HERE) }) : '',
+        el('div', { className: 'row' }, ...(n.at && !due(n) ? [el('button', { className: 'btn ghost', type: 'button', textContent: S.toPhone, onclick: () => cal(n) })] : []), el('button', { className: 'btn ghost', type: 'button', textContent: S.edit, onclick: () => { editing = n; box.value = n.n; at.value = n.at ? local(n.at) : ''; box.scrollIntoView({ block: 'center' }); box.focus(); } }),
+          xBtn(n.n.slice(0, 40), () => { const i = ns.indexOf(n); ns.splice(i, 1); if (editing === n) editing = null; save(); draw(); toast(S.deleted); const b = el('button', { className: 'undo', type: 'button', textContent: S.undo, onclick: () => { ns.splice(i, 0, n); save(); draw(); $('.toast').hidden = true; } }); $('.toast').append(' ', b); })))));
+    }
+    $('#set').onsubmit = e => {
+      e.preventDefault(); const n = box.value.trim().slice(0, 4000); if (!n) return need(box); const w = at.value ? +new Date(at.value) : 0; if (at.value && !Number.isFinite(w)) return toast(S.pickDate);
+      if (editing && ns.includes(editing)) { editing.n = n; if (w) editing.at = w; else delete editing.at; } else { if (ns.length > 499) return toast(S.max); ns.push({ id: Date.now(), n, ...(w ? { at: w } : {}) }); }
+      editing = null; box.value = at.value = q.value = ''; store.set('draft', ''); save(); keepData(); draw();
+    };
+    q.oninput = draw; ticker(draw, 5000);
+  },
+
   sounds() {
-    let state; const show = () => { const [m, until] = state, c = until ? clock(until - Date.now()) : ''; num($('#big'), c); $('#big').hidden = !c; $('#main').textContent = NOISES.filter(k => +m.vol[k] > 0).map(k => S[nCap(k)]).join(' + ') || S.mix; setTitle(m.on && S[nCap(NOISES.find(k => +m.vol[k] > 0) || 'rain')], S.tabSounds, BASE); };
+    let state; const show = () => { const [m, until] = state, c = until ? clock(until - Date.now()) : ''; num($('#big'), c); $('#big').hidden = !c; say($('#main'), NOISES.filter(k => +m.vol[k] > 0).map(k => S[nCap(k)]).join(' + ') || S.mix); setTitle(m.on && S[nCap(NOISES.find(k => +m.vol[k] > 0) || 'rain')], S.tabSounds, BASE); };
     mixUI((m, until) => { state = [m, until]; show(); }); setInterval(() => state && show(), 1000); fullscreen($('.stage'), $('#full'));
   },
 
@@ -79,28 +142,28 @@ const MORE = {
     let hs = getHabits(); const save = () => store.set('habits', hs), today = () => dayKey(Date.now());
     function draw() {
       const k = today(), done = hs.filter(h => h.d[k]).length, days = [6, 5, 4, 3, 2, 1, 0].map(i => { const d = new Date(); d.setDate(d.getDate() - i); return d; });
-      num($('#big'), done + '/' + hs.length); $('#big').hidden = !hs.length; $('#main').textContent = !hs.length ? S.noHabits : done === hs.length ? S.allDone : S.doneToday; skyHour = hs.length ? dayOf(done / hs.length) : null;
+      num($('#big'), done + '/' + hs.length); $('#big').hidden = !hs.length; say($('#main'), !hs.length ? S.noHabits : done === hs.length ? S.allDone : S.doneToday); skyHour = hs.length ? dayOf(done / hs.length) : null;
       $('#list').replaceChildren(...hs.map(h => {
         const n = streak(h.d, Date.now());
         return el('li', { className: 'habit' }, el('div', { className: 'row' }, el('b', { textContent: h.n }), el('span', { className: 'note', textContent: n ? unit(n, 'day') + (n > 1 ? ' ' + S.dStreak.replace(/^\S+\s/, '') : '') : '' }), xBtn(h.n, () => { if (confirm(t('delQ', h.n))) { hs = hs.filter(o => o !== h); save(); draw(); } })),
           el('div', { className: 'week' }, ...days.map(d => { const dk = dayKey(+d), b = el('button', { type: 'button', onclick: () => { if (h.d[dk]) delete h.d[dk]; else { h.d[dk] = 1; buzz(30); } save(); draw(); [...$('#list').children][hs.indexOf(h)]?.querySelectorAll('.week button')[days.indexOf(d)]?.focus({ preventScroll: true }); } }, el('small', { textContent: fdate(+d, HERE, { weekday: 'short' }) }), el('i', { textContent: h.d[dk] ? '✓' : d.getDate() })); b.setAttribute('aria-pressed', !!h.d[dk]); b.setAttribute('aria-label', h.n + SEP + fdate(+d, HERE)); return b; })));
       }));
     }
-    $('#set').onsubmit = e => { e.preventDefault(); const n = $('#name').value.trim(); if (!n) return; if (hs.length > 19) return toast(S.max); hs.push({ id: Date.now(), n, d: {} }); $('#name').value = ''; save(); keepData(); draw(); };
+    $('#set').onsubmit = e => { e.preventDefault(); const n = $('#name').value.trim(); if (!n) return need($('#name')); if (hs.length > 19) return toast(S.max); hs.push({ id: Date.now(), n, d: {} }); $('#name').value = ''; save(); keepData(); draw(); };
     draw(); let k = today(); ticker(() => { if (today() !== k) { k = today(); draw(); } }, 5000);
   },
 
   tasks() {
     let xs = getTasks(); const save = () => store.set('tasks', xs), base = document.querySelector('link[rel=canonical]').href.replace(/^https?:\/\/[^/]+/, '').replace(/tasks\/$/, '');
     function draw() {
-      const done = xs.filter(x => x.done).length; num($('#big'), done + '/' + xs.length); $('#big').hidden = !xs.length; $('#main').textContent = !xs.length ? S.noTasks : done === xs.length ? S.allDone : S.doneToday; skyHour = xs.length ? dayOf(done / xs.length) : null; $('#clear').hidden = !done;
+      const done = xs.filter(x => x.done).length; num($('#big'), done + '/' + xs.length); $('#big').hidden = !xs.length; say($('#main'), !xs.length ? S.noTasks : done === xs.length ? S.allDone : S.doneToday); skyHour = xs.length ? dayOf(done / xs.length) : null; $('#clear').hidden = !done;
       $('#list').replaceChildren(...[...xs].sort((a, b) => !!a.done - !!b.done).map(x => {
         const cb = el('input', { type: 'checkbox', checked: !!x.done, onchange: () => { x.done = cb.checked; save(); draw(); } }); cb.setAttribute('aria-label', x.n);
         const go = el('button', { className: 'btn ghost', type: 'button', textContent: S.focusOn, hidden: !!x.done, onclick: () => { store.set('focusTask', x.n.slice(0, 80)); location.href = base + 'focus/'; } });
         return el('li', { className: 't-item' + (x.done ? ' done' : '') }, cb, el('div', {}, el('b', { textContent: x.n })), go, xBtn(x.n, () => { xs = xs.filter(o => o !== x); save(); draw(); }));
       }));
     }
-    $('#set').onsubmit = e => { e.preventDefault(); const n = $('#name').value.trim(); if (!n) return; if (xs.length > 99) return toast(S.max); xs.push({ id: Date.now(), n, done: false }); $('#name').value = ''; save(); keepData(); draw(); };
+    $('#set').onsubmit = e => { e.preventDefault(); const n = $('#name').value.trim(); if (!n) return need($('#name')); if (xs.length > 99) return toast(S.max); xs.push({ id: Date.now(), n, done: false }); $('#name').value = ''; save(); keepData(); draw(); };
     $('#clear').onclick = () => { xs = xs.filter(x => !x.done); save(); draw(); }; draw();
   },
 
@@ -119,13 +182,13 @@ const MORE = {
     }
     const rand = () => crypto.getRandomValues(new Uint32Array(1))[0];
     $('#go').onclick = () => {
-      if (busy) return; if (list.length < 2) return toast(S.need2); unlock(); busy = true; $('#go').disabled = true; $('#main').textContent = '…';
+      if (busy) return; if (list.length < 2) return toast(S.need2); unlock(); busy = true; $('#go').disabled = true; say($('#main'), '…');
       const win = fairIndex(list.length, rand), a = 2 * Math.PI / list.length, from = rot % (2 * Math.PI), jitter = (rand() / 4294967296 - .5) * .7 * a;
       const to = -Math.PI / 2 - (win + .5) * a + jitter; let turn = (to - from) % (2 * Math.PI); if (turn < 0) turn += 2 * Math.PI; turn += calm ? 0 : 12 * Math.PI; const t0 = performance.now(), T = calm ? 1 : 4200; let seg = -1;
       const step = now => {
         const p = Math.min(1, (now - t0) / T); rot = from + turn * (1 - (1 - p) ** 3.4); draw(); const s = Math.floor(rot / a); if (s !== seg && p < .97) { seg = s; if (!calm && ac && opt.vol) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1500; g.gain.setValueAtTime(opt.vol / 2500, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .03); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .04); } }
         if (p < 1) return requestAnimationFrame(step);
-        busy = false; $('#go').disabled = false; $('#main').textContent = list[win]; beep(3); buzz(80);
+        busy = false; $('#go').disabled = false; say($('#main'), list[win]); beep(3); buzz(80);
         if (drop.checked && list.length > 2) setTimeout(() => { if (busy) return; list.splice(win, 1); ta.value = list.join('\n'); store.set('wheel', list); draw(); }, 1200);
       };
       requestAnimationFrame(step);
@@ -139,7 +202,7 @@ const MORE = {
     const today = toDay(dayKey(Date.now())), D = n => new Date(n * 864e5), f = (n, o) => new Intl.DateTimeFormat(LOC, { timeZone: 'UTC', ...o }).format(n * 864e5), long = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
     const ws = $('#ws'); ws.value = store.get('week1', { ar: 6, en: 1, pt: 0, id: 0 }[LANG] ?? 1); if (!ws.value) ws.value = 1;
     let y = D(today).getUTCFullYear(), m = D(today).getUTCMonth(), view = 'm', sel = today; const base = document.querySelector('link[rel=canonical]').href.replace(/^https?:\/\/[^/]+/, '').replace(/calendar\/$/, '');
-    num($('#big'), String(D(today).getUTCDate())); $('#main').textContent = f(today, long); $('#sub').textContent = t('weekN', isoWeek(today)) + ' · ' + t('dayN', dayOfYear(today));
+    num($('#big'), String(D(today).getUTCDate())); say($('#main'), f(today, long)); $('#sub').textContent = t('weekN', isoWeek(today)) + ' · ' + t('dayN', dayOfYear(today));
     const table = (yy, mm, small) => {
       const first = +ws.value, rows = monthRows(yy, mm, first), tb = el('table', { className: 'cal' + (small ? ' small' : '') }); if (small) tb.append(el('caption', { textContent: f(Date.UTC(yy, mm, 1) / 864e5, { month: 'long' }) }));
       tb.append(el('tr', {}, el('th', { textContent: '' }), ...rows[0].map(n => el('th', { textContent: f(n, { weekday: small ? 'narrow' : 'short' }) }))));

@@ -1,7 +1,7 @@
 // node tests/time.test.mjs  — compares our time maths with Python's zoneinfo (an independent implementation).
 import { readFileSync } from 'fs'; import { execFileSync } from 'child_process'; import assert from 'assert';
 const src = n => readFileSync(new URL('../src/time/' + n, import.meta.url), 'utf8');
-const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow,flow}')();
+const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow,flow,trackPlan}')();
 const zones = [...new Set(L.CITIES.map(c => c.z))];
 const py = `
 import json,sys,random
@@ -62,5 +62,8 @@ assert.deepEqual(L.planSteps(20, 10, 2), [['ready', 10, 1], ['work', 20, 1], ['r
 { const M = 60000, it = [{ min: 30 }, { min: 20 }, { min: 10 }], f = (a, now) => { const r = L.flow(a, 0, now); return [r.live, r.end / M, r.rows.map(x => x.s / M + '-' + x.e / M).join()]; };
   assert.deepEqual(f(it, -5 * M), [0, 60, '0-30,30-50,50-60']); assert.deepEqual(f(it, 45 * M), [0, 75, '0-45,45-65,65-75']);
   assert.deepEqual(f([{ min: 30, done: 20 * M }, ...it.slice(1)], 25 * M), [1, 50, '0-20,20-40,40-50']); assert.deepEqual(f([{ min: 30, done: 20 * M }], 90 * M), [-1, 20, '0-20']); assert.deepEqual(L.flow([], 5, 9), { rows: [], live: -1, end: 5 }); }
+{ const sz = { a: 42, tick: 10, none: 1 }, at = p => { let n = 0; return p.map(([k, f]) => { const s = n; n += f; return [k, s * 36, f]; }).filter(x => x[0] !== 'none'); };
+  assert.deepEqual(at(L.trackPlan([{ at: 3600000, clip: 'a', times: 2 }], sz)), [['a', 3600000, 42], ['a', 3601512, 42]]);
+  assert.deepEqual(at(L.trackPlan([{ at: 1800, clip: 'tick', times: 1 }, { at: 1980, clip: 'a', times: 5 }, { at: 3600, clip: 'tick', times: 1 }], sz)), [['tick', 1800, 5], ['a', 1980, 42], ['a', 3492, 3], ['tick', 3600, 10]]); }
 assert.ok(L.ics('x', 1.8e12, 15, 1.8e12, true).includes('BEGIN:VALARM'));
 assert.deepEqual(bad, {}); console.log('all passed');

@@ -1,4 +1,4 @@
-const KEYS = ['opt', 'timers', 'sw', 'focus', 'focusCfg', 'focusDays', 'focusTask', 'alarms', 'workout', 'cities', 'meet', 'weekend', 'habits', 'tasks', 'wheel', 'mix', 'week1', 'lang', 'plan', 'notes', 'draft'];
+const KEYS = ['opt', 'timers', 'sw', 'focus', 'focusCfg', 'focusDays', 'focusTask', 'alarms', 'workout', 'cities', 'meet', 'weekend', 'habits', 'tasks', 'wheel', 'mix', 'week1', 'lang', 'plan', 'notes', 'draft', 'tasbih', 'popped', 'toy'];
 const arr = (k, ok) => { const v = store.get(k, []); return Array.isArray(v) ? v.filter(ok) : []; };
 const getHabits = () => arr('habits', h => h && typeof h.n === 'string' && h.d && typeof h.d === 'object');
 const getTasks = () => arr('tasks', x => x && typeof x.n === 'string');
@@ -39,27 +39,62 @@ function noiseBuffer(c, kind) {
   for (let i = 0; i < n; i++) out[i] = i < fade ? src[i] * Math.sqrt(i / fade) + src[n + i] * Math.sqrt(1 - i / fade) : src[i];
   return b;
 }
+// Builds one sound into `master` of context c (the live one, or an offline one that renders to a file).
+function makeNoise(c, k, master) {
+  const g = c.createGain(); g.gain.value = 0; g.connect(master);
+  const loop = (kind, ...chain) => { const s = c.createBufferSource(); s.buffer = noiseBuffer(c, kind); s.loop = true; let n = s; for (const x of chain) { n.connect(x); n = x; } n.connect(g); s.start(); };
+  const filt = (type, f, q = .7) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
+  const lfo = (param, hz, amount) => { const o = c.createOscillator(), a = c.createGain(); o.frequency.value = hz; a.gain.value = amount; o.connect(a).connect(param); o.start(); };
+  const gain = v => { const x = c.createGain(); x.gain.value = v; return x; };
+  if (k === 'white') loop('white'); else if (k === 'brown') loop('brown');
+  else if (k === 'rain') { loop('pink', filt('highpass', 700), gain(1.5)); loop('white', filt('bandpass', 6500, .5), gain(.35)); }
+  else if (k === 'waves') { const a = gain(.55), f = filt('lowpass', 700); lfo(a.gain, .09, .42); lfo(f.frequency, .09, 420); loop('pink', f, a, gain(2.2)); }
+  else if (k === 'wind') { const f = filt('bandpass', 420, 2.2), a = gain(.8); lfo(f.frequency, .07, 190); lfo(f.frequency, .19, 70); lfo(a.gain, .11, .4); loop('pink', f, a, gain(3.4)); }
+  else { loop('brown', filt('lowpass', 420), gain(.8)); loop('crackle', filt('highpass', 900), gain(.9)); }
+  return g;
+}
+const limiter = c => { const l = c.createDynamicsCompressor(); l.threshold.value = -10; l.ratio.value = 16; l.knee.value = 6; l.attack.value = .002; return l; };
+const MIXRATE = 22050, LOOP = 40, SEAM = 8;
+async function renderMix(vol) {
+  const c = new OfflineAudioContext(1, (LOOP + SEAM) * MIXRATE, MIXRATE), m = c.createGain(); m.gain.value = .8; m.connect(limiter(c)).connect(c.destination);
+  for (const k of NOISES) if (vol[k] > 0) makeNoise(c, k, m).gain.value = vol[k] ** 2;
+  const d = (await c.startRendering()).getChannelData(0), n = LOOP * MIXRATE, f = SEAM * MIXRATE, out = new Int16Array(n);
+  for (let i = 0; i < n; i++) { const v = i < f ? d[i] * Math.sqrt(i / f) + d[n + i] * Math.sqrt(1 - i / f) : d[i]; out[i] = Math.max(-1, Math.min(1, v)) * 32767; }
+  return new Blob([out]);
+}
+function wavOf(pcm, secs) {
+  const bytes = Math.floor(secs * MIXRATE) * 2, h = new DataView(new ArrayBuffer(44)), str = (o, x) => [...x].forEach((ch, i) => h.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, 'RIFF'); h.setUint32(4, 36 + bytes, true); str(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true); h.setUint32(24, MIXRATE, true); h.setUint32(28, MIXRATE * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); str(36, 'data'); h.setUint32(40, bytes, true);
+  const full = Math.floor(bytes / pcm.size); return new Blob([h.buffer, ...Array(full).fill(pcm), pcm.slice(0, bytes % pcm.size)], { type: 'audio/wav' });
+}
 function mixer() {
-  const nodes = {}; let master, on = false;
-  const make = k => {
-    const g = ac.createGain(); g.gain.value = 0; g.connect(master);
-    const loop = (kind, ...chain) => { const s = ac.createBufferSource(); s.buffer = noiseBuffer(ac, kind); s.loop = true; let n = s; for (const x of chain) { n.connect(x); n = x; } n.connect(g); s.start(); };
-    const filt = (type, f, q = .7) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
-    const lfo = (param, hz, amount) => { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = hz; a.gain.value = amount; o.connect(a).connect(param); o.start(); };
-    const gain = v => { const x = ac.createGain(); x.gain.value = v; return x; };
-    if (k === 'white') loop('white'); else if (k === 'brown') loop('brown');
-    else if (k === 'rain') { loop('pink', filt('highpass', 700), gain(1.5)); loop('white', filt('bandpass', 6500, .5), gain(.35)); }
-    else if (k === 'waves') { const a = gain(.55), f = filt('lowpass', 700); lfo(a.gain, .09, .42); lfo(f.frequency, .09, 420); loop('pink', f, a, gain(2.2)); }
-    else if (k === 'wind') { const f = filt('bandpass', 420, 2.2), a = gain(.8); lfo(f.frequency, .07, 190); lfo(f.frequency, .19, 70); lfo(a.gain, .11, .4); loop('pink', f, a, gain(3.4)); }
-    else { loop('brown', filt('lowpass', 420), gain(.8)); loop('crackle', filt('highpass', 900), gain(.9)); }
-    return g;
+  const nodes = {}; let master, on = false, file, url = '', job = 0, timer, until = 0;
+  const live = v => master?.gain.setTargetAtTime(v, ac.currentTime, .25), locks = () => opt['lock_' + lockKey] !== false;
+  const drop = () => { clearTimeout(timer); job++; if (file) file.pause(); };
+  // hand over from the live mix to the rendered file
+  const settle = () => {
+    drop(); if (!on || !locks()) return; const id = job;
+    timer = setTimeout(async () => {
+      const v = Object.fromEntries(NOISES.map(k => [k, Math.min(100, Math.max(0, +api.vol[k] || 0)) / 100])); if (!Object.values(v).some(Boolean)) return;
+      let pcm; try { pcm = await renderMix(v); } catch { return; } if (id !== job || !on) return;
+      const secs = until ? Math.max(1, (until - Date.now()) / 1000) : 1800; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(wavOf(pcm, secs));
+      file.loop = !until; file.src = url; try { await file.play(); if (id !== job || !on) { file.pause(); return; } live(0); api.locked = true; api.onlock?.(); media(); } catch { /* stays on the live mix */ }
+    }, 700);
   };
+  const media = () => { const m = navigator.mediaSession; if (!m || Track.playing) return; try { m.metadata = new MediaMetadata({ title: S.tabSounds, artist: 'Mind', artwork: [{ src: '/assets/t/icon-512.png', sizes: '512x512', type: 'image/png' }] }); for (const k of ['pause', 'stop']) m.setActionHandler(k, () => { api.stop(); api.onlock?.(); }); } catch {} };
   const api = {
-    get on() { return on; }, vol: { rain: 60, waves: 0, wind: 0, fire: 0, white: 0, brown: 0, ...store.get('mix', {}) },
-    set(k, v) { api.vol[k] = v; store.set('mix', api.vol); if (on) api.apply(k); },
-    apply(k) { const v = Math.min(100, Math.max(0, +api.vol[k] || 0)) / 100; if (v && !nodes[k]) nodes[k] = make(k); nodes[k]?.gain.setTargetAtTime(v * v, ac.currentTime, .15); },
-    start() { unlock(); if (!ac) return; if (!master) { master = ac.createGain(); master.gain.value = 0; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 16; lim.knee.value = 6; lim.attack.value = .002; master.connect(lim).connect(ac.destination); } on = true; NOISES.forEach(api.apply); master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(.8, ac.currentTime, .4); },
-    stop(slow) { if (!on) return; on = false; master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(0, ac.currentTime, slow ? 3 : .15); }
+    get on() { return on; }, locked: false, vol: { rain: 60, waves: 0, wind: 0, fire: 0, white: 0, brown: 0, ...store.get('mix', {}) },
+    set(k, v) { api.vol[k] = v; store.set('mix', api.vol); if (on) { api.apply(k); live(.8); api.locked = false; settle(); } },
+    apply(k) { const v = Math.min(100, Math.max(0, +api.vol[k] || 0)) / 100; if (v && !nodes[k]) nodes[k] = makeNoise(ac, k, master); nodes[k]?.gain.setTargetAtTime(v * v, ac.currentTime, .15); },
+    until(t) { until = t; if (on) { live(.8); settle(); } },
+    start() {
+      unlock(); if (!ac) return; if (!master) { master = ac.createGain(); master.gain.value = 0; master.connect(limiter(ac)).connect(ac.destination); }
+      // the player is started inside the tap, because phones only allow that; the real file follows
+      if (!file) { file = new Audio(); file.onended = () => { if (until) { api.stop(); api.onlock?.(); } }; }
+      if (locks()) { file.src = '/assets/t/snd/none.mp3'; file.loop = true; file.play().catch(() => {}); }
+      on = true; NOISES.forEach(api.apply); live(.8); const id = job; setTimeout(() => id === job && settle(), 0);
+    },
+    settle, stop(slow) { if (!on) return; on = false; api.locked = false; drop(); master.gain.setTargetAtTime(0, ac.currentTime, slow ? 3 : .15); }
   };
   return api;
 }
@@ -67,7 +102,8 @@ function mixUI(onChange = () => {}) {
   const box = $('#mix'); if (!box) return; const m = mixer(), sl = $('#sleep'); let until = 0;
   box.replaceChildren(...NOISES.map(k => { const i = el('input', { type: 'range', min: 0, max: 100, step: 5, value: m.vol[k] }); i.oninput = () => { m.set(k, +i.value); onChange(m, until); }; return el('label', {}, S[nCap(k)], i); }));
   const draw = () => { $('#mixGo').textContent = m.on ? S.stop : S.play; onChange(m, until); };
-  const arm = () => until = m.on && +sl.value ? Date.now() + sl.value * 60000 : 0;
+  const arm = () => { until = m.on && +sl.value ? Date.now() + sl.value * 60000 : 0; m.until(until); }; m.onlock = () => { if (!m.on) until = 0; draw(); };
+  addEventListener('lockchange', () => { if (m.on) { m.stop(); m.start(); m.until(until); draw(); } });
   $('#mixGo').onclick = () => { m.on ? m.stop() : m.start(); arm(); draw(); }; sl.onchange = () => { arm(); draw(); };
   setInterval(() => { if (until && Date.now() >= until) { until = 0; m.stop(true); draw(); } }, 1000); draw(); return m;
 }
@@ -134,7 +170,7 @@ const MORE = {
   },
 
   sounds() {
-    let state; const show = () => { const [m, until] = state, c = until ? clock(until - Date.now()) : ''; num($('#big'), c); $('#big').hidden = !c; say($('#main'), NOISES.filter(k => +m.vol[k] > 0).map(k => S[nCap(k)]).join(' + ') || S.mix); setTitle(m.on && S[nCap(NOISES.find(k => +m.vol[k] > 0) || 'rain')], S.tabSounds, BASE); };
+    let state; const show = () => { const [m, until] = state, c = until ? clock(until - Date.now()) : ''; num($('#big'), c); $('#big').hidden = !c; { const n = $('#lockState'); n.hidden = !m.locked; say(n, S.lockOn); } say($('#main'), NOISES.filter(k => +m.vol[k] > 0).map(k => S[nCap(k)]).join(' + ') || S.mix); setTitle(m.on && S[nCap(NOISES.find(k => +m.vol[k] > 0) || 'rain')], S.tabSounds, BASE); };
     mixUI((m, until) => { state = [m, until]; show(); }); setInterval(() => state && show(), 1000); fullscreen($('.stage'), $('#full'));
   },
 

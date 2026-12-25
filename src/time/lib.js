@@ -87,3 +87,15 @@ function flow(items, at, now) {
   });
   return { rows: out, live, end: cur };
 }
+
+// Plan of a locked-screen track: which clip goes in which 36 ms frame. events: [{ at: ms from now, clip, times }]. Returns [[clip, frames], ...] with 'none' for silence.
+const FRAME = 36;
+function trackPlan(events, size) {
+  const ev = events.filter(e => e.at >= 0).sort((a, b) => a.at - b.at), out = []; let pos = 0;
+  ev.forEach((e, i) => {
+    const s = Math.max(pos, Math.round(e.at / FRAME)), nx = ev[i + 1] ? Math.round(ev[i + 1].at / FRAME) : Infinity;
+    if (s >= nx) return; if (s > pos) out.push(['none', s - pos]); pos = s;
+    for (let k = 0; k < e.times && pos < nx; k++) { const n = Math.min(size[e.clip], nx - pos); out.push([e.clip, n]); pos += n; }
+  });
+  out.push(['none', 28]); return out;
+}

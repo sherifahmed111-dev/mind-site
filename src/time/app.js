@@ -85,7 +85,7 @@ function beep(count) {
   });
 }
 const buzz = p => { if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(p); } catch {} };
-function ring() { if (ringT) return; ringStop = Date.now() + 60000; const go = () => { if (Date.now() > ringStop) return hush(); beep(); buzz([200, 100, 200]); }; go(); ringT = setInterval(go, 1500); }
+function ring() { if (ringT) return; ringStop = Date.now() + 60000; const go = () => { if (Date.now() > ringStop) return hush(); if (!Track.playing) beep(); buzz([200, 100, 200]); }; go(); ringT = setInterval(go, 1500); }
 function hush() { clearInterval(ringT); ringT = 0; }
 
 let lock;

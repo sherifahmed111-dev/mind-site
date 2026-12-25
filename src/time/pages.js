@@ -14,7 +14,8 @@ async function saveCard(file, hour, title, big, sub, foot) {
 }
 function options() {
   const snd = $('#oSound'), vol = $('#oVol'), h = $('#oH12');
-  if (snd) { snd.value = opt.sound; vol.value = opt.vol; snd.onchange = () => { setOpt('sound', snd.value); unlock(); beep(); }; vol.onchange = () => { setOpt('vol', +vol.value); unlock(); beep(); }; $('#oTest').onclick = () => { unlock(); beep(); }; }
+  if (snd) { snd.value = opt.sound; vol.value = opt.vol; snd.onchange = () => { setOpt('sound', snd.value); unlock(); beep(); dispatchEvent(new Event('lockchange')); }; vol.onchange = () => { setOpt('vol', +vol.value); unlock(); beep(); dispatchEvent(new Event('lockchange')); }; $('#oTest').onclick = () => { unlock(); beep(); }; }
+  const lk = $('#lock'); if (lk) { lk.checked = opt['lock_' + lockKey] !== false; lk.onchange = () => { setOpt('lock_' + lockKey, lk.checked); dispatchEvent(new Event('lockchange')); }; }
   const th = $('#oTheme'); if (th) { th.value = opt.theme || 'auto'; th.onchange = () => { setOpt('theme', th.value); document.documentElement.dataset.theme = th.value; }; }
   if (h) { h.value = opt.h12 ? '12' : '24'; h.onchange = () => { setOpt('h12', h.value === '12'); location.reload(); }; }
 }
@@ -33,6 +34,7 @@ const PAGES = {
       live('alarm', na ? ftime(na.at, HERE) : S.noAlarm);
       const hs = getHabits(), tk = getTasks(), dk = dayKey(now); live('habits', hs.length ? hs.filter(h => h.d[dk]).length + ' / ' + hs.length : S.newHabit); live('tasks', tk.length ? tk.filter(x => x.done).length + ' / ' + tk.length : S.newTask); live('calendar', t('weekN', isoWeek(toDay(dk))));
       const pl = todayPlan(), fl = flow(pl.items, pl.at, now), li = pl.items[fl.live]; live('day', li ? li.n + ' · ' + t('until', ftime(fl.rows[fl.live].e, HERE)) : S.dayIdle); const nt = getNotes(), nx = nt.filter(n => n.at > now).sort((a, b) => a.at - b.at)[0]; live('notes', nx ? nx.n.slice(0, 40) + ' · ' + ftime(nx.at, HERE) : nt.length ? nt.length + ' ' + S.nNotes : S.noteLab);
+      { const tb = getTasbih(); if (tb.all) live('tasbih', t('todayN', fnum(tb.d[dk] || 0))); const pn = +store.get('popped', 0); if (pn > 0) live('relax', t('poppedN', fnum(pn))); }
       live('workout', w.w + ' / ' + w.r + ' × ' + w.n);
       const names = store.get('cities', null) || FIRST, list = names.map(n => CITIES.find(c => c.en === n)).filter(c => c && c.z !== HERE).slice(0, 2);
       live('world', list.map(c => cityName(c) + ' ' + ftime(now, c.z)).join(' · '));
@@ -59,8 +61,10 @@ const PAGES = {
       if (o.rang) { o.rang = false; o.left = o.dur; o.end = 0; quiet(); }
       else if (o.end) { o.left = Math.max(0, left(o)); o.end = 0; }
       else if (o.left > 0) o.end = Date.now() + o.left;
-      save(); draw();
+      save(); draw(); arm();
     }
+    const arm = () => { const r = ts.filter(o => o.end); if (!r.length && ts.some(o => o.rang)) return; const all = () => r.forEach(o => { if (o.end > Date.now()) { o.left = left(o); o.end = 0; } }); Track.arm([...(ts.some(o => o.rang) ? [{ at: Date.now(), clip: opt.sound, times: RING }] : []), ...r.map(o => ({ at: o.end, clip: opt.sound, times: RING }))], r.map(o => o.name || S.tabTimer).join(' · '), () => { if (ts.some(o => o.rang)) ts.forEach(o => { if (o.rang) { o.rang = false; o.left = o.dur; } }); all(); quiet(); save(); draw(); arm(); }); };
+    addEventListener('lockchange', arm);
     function draw() {
       const m = ts[0], txt = clock(left(m));
       num(big, txt); big.classList.toggle('long', txt.length > 5); big.classList.toggle('ringing', m.rang);
@@ -71,7 +75,7 @@ const PAGES = {
       if (list.dataset.k !== key) {
         list.dataset.k = key;
         list.replaceChildren(...ts.slice(1).map(o => {
-          const name = o.name || S.tabTimer + ' ' + clock(o.dur), x = el('button', { className: 'x', type: 'button', textContent: '×', onclick: () => { ts = ts.filter(k => k !== o); quiet(); save(); draw(); } }); x.setAttribute('aria-label', t('remove', name));
+          const name = o.name || S.tabTimer + ' ' + clock(o.dur), x = el('button', { className: 'x', type: 'button', textContent: '×', onclick: () => { ts = ts.filter(k => k !== o); quiet(); save(); draw(); arm(); } }); x.setAttribute('aria-label', t('remove', name));
           return el('li', { className: 't-item' }, el('div', {}, el('span', { className: 'name', textContent: name }), numEl(clock(left(o)))), el('button', { className: 'btn ghost', type: 'button', textContent: label(o), onclick: () => toggle(o) }), x);
         }));
       } else ts.slice(1).forEach((o, i) => { const n = $('.num', list.children[i]); num(n, clock(left(o))); n.classList.toggle('ringing', o.rang); });
@@ -79,7 +83,7 @@ const PAGES = {
       setTitle(run && (run.rang ? S.timeUp : clock(left(run))), S.tabTimer, BASE); wake(!!run);
     }
     $('#go').onclick = () => toggle(ts[0]);
-    $('#reset').onclick = () => { const o = ts[0]; o.rang = false; o.end = 0; o.left = o.dur; quiet(); save(); draw(); };
+    $('#reset').onclick = () => { const o = ts[0]; o.rang = false; o.end = 0; o.left = o.dur; quiet(); save(); draw(); arm(); };
     const read = () => ['#h', '#m', '#s'].reduce((a, k, i) => a + Math.max(0, Math.floor(+$(k).value || 0)) * [3600, 60, 1][i], 0) * 1000;
     const fail = m => { $('#err').textContent = m || ''; $('#err').hidden = !m; };
     document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { ts[0] = fresh(b.dataset.min * 60000); quiet(); save(); toggle(ts[0]); stage.scrollIntoView({ block: 'start' }); });
@@ -91,7 +95,7 @@ const PAGES = {
     };
     fullscreen(stage, $('#full'));
     document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|BUTTON|A|SUMMARY|SELECT/.test(e.target.tagName)) { e.preventDefault(); toggle(ts[0]); } });
-    ticker(() => { let hit = false; for (const o of ts) if (o.end && o.end <= Date.now()) { o.end = 0; o.left = 0; o.rang = true; hit = true; } if (hit) { save(); ring(); } draw(); }, 200);
+    ticker(() => { let hit = false; let missed = true; for (const o of ts) if (o.end && o.end <= Date.now()) { if (!rangLocked(o.end)) missed = false; o.end = 0; o.left = 0; o.rang = true; hit = true; } if (hit) { save(); if (!missed) ring(); } draw(); }, 200); arm();
     // stopwatch
     let sw = store.get('sw', { start: 0, acc: 0, laps: [] });
     const run = () => sw.acc + (sw.start ? Date.now() - sw.start : 0);
@@ -125,13 +129,14 @@ const PAGES = {
       [...$('#dots').children].forEach((d, i) => d.classList.toggle('on', i < (st.k === 'l' ? 4 : st.n % 4)));
       setTitle(st.end && c, names[st.k], BASE); wake(!!st.end);
     }
-    $('#go').onclick = () => { unlock(); hush(); ringing = false; if (st.end) { st.left = Math.max(0, left()); st.end = 0; } else st.end = Date.now() + st.left; save(); draw(); };
-    $('#skip').onclick = () => { hush(); ringing = false; phase(st.k === 'f' ? 'b' : 'f'); save(); draw(); };
+    $('#go').onclick = () => { unlock(); hush(); ringing = false; if (st.end) { st.left = Math.max(0, left()); st.end = 0; } else st.end = Date.now() + st.left; save(); draw(); arm(); };
+    const arm = () => { if (!st.end && ringing) return; Track.arm(st.end ? [{ at: st.end, clip: opt.sound, times: RING }] : [], names[st.k], () => { if (st.end) { st.left = Math.max(0, left()); st.end = 0; } hush(); ringing = false; save(); draw(); arm(); }); }; addEventListener('lockchange', arm);
+    $('#skip').onclick = () => { hush(); ringing = false; phase(st.k === 'f' ? 'b' : 'f'); save(); draw(); arm(); };
     for (const k of 'fbl') { const i = $('#c' + k); i.value = cfg[k]; i.onchange = () => { const v = Math.round(+i.value); if (!(v >= 1 && v <= 180)) { i.value = cfg[k]; return toast(S.bad180); } const same = st.k === k && !st.end && st.left === st.dur; cfg[k] = i.value = v; store.set('focusCfg', cfg); if (same) phase(k); save(); draw(); }; }
     $('#wipe').onclick = () => { if (confirm(S.wipeQ)) { days = {}; store.set('focusDays', days); hist(); } };
     { const n = store.get('focusTask', ''), box = $('#task'); if (typeof n === 'string' && n) { box.firstElementChild.textContent = n; box.hidden = false; box.lastElementChild.setAttribute('aria-label', t('remove', n)); box.lastElementChild.onclick = () => { store.set('focusTask', ''); box.hidden = true; }; } }
     mixUI(); fullscreen($('.stage'), $('#full')); hist();
-    ticker(() => { if (st.end && st.end <= Date.now()) { finish(st.end); ringing = true; ring(); } draw(); }, 200);
+    ticker(() => { if (st.end && st.end <= Date.now()) { const old = rangLocked(st.end); finish(st.end); ringing = true; if (!old) ring(); } draw(); }, 200); arm();
   },
 
   alarm() {
@@ -148,22 +153,24 @@ const PAGES = {
     const dayText2 = ms => new Intl.RelativeTimeFormat(LOC, { numeric: 'auto' }).format((Date.parse(dayKey(ms)) - Date.parse(dayKey(Date.now()))) / 864e5, 'day');
     function rows() {
       $('#list').replaceChildren(...as.map(a => {
-        const cb = el('input', { type: 'checkbox', checked: !!a.at, onchange: () => { unlock(); a.at = cb.checked ? nextAt(a.h, a.m, Date.now()) : 0; save(); draw(); } }), name = a.name || S.tabAlarm;
+        const cb = el('input', { type: 'checkbox', checked: !!a.at, onchange: () => { unlock(); a.at = cb.checked ? nextAt(a.h, a.m, Date.now()) : 0; save(); draw(); arm(); } }), name = a.name || S.tabAlarm;
         cb.setAttribute('aria-label', name + ' ' + pad(a.h) + ':' + pad(a.m));
-        const x = el('button', { className: 'x', type: 'button', textContent: '×', onclick: () => { as = as.filter(o => o !== a); if (ringing === a) { ringing = null; hush(); } save(); rows(); draw(); } }); x.setAttribute('aria-label', t('remove', name));
+        const x = el('button', { className: 'x', type: 'button', textContent: '×', onclick: () => { as = as.filter(o => o !== a); if (ringing === a) { ringing = null; hush(); } save(); rows(); draw(); arm(); } }); x.setAttribute('aria-label', t('remove', name));
         return el('li', { className: 't-item' }, cb, el('div', {}, clockEl(a.h, a.m), el('span', { className: 'name', textContent: a.name || '' })), x);
       }));
     }
     $('#set').onsubmit = e => {
       e.preventDefault(); const [h, m] = $('#tm').value.split(':').map(Number); if (!Number.isFinite(h)) return toast(S.pickDate);
       if (as.length > 9) return toast(S.tooMany); unlock();
-      as.push({ h, m, name: $('#name').value.trim(), at: nextAt(h, m, Date.now()) }); $('#name').value = ''; save(); rows(); draw(); $('.stage').scrollIntoView({ block: 'start' });
+      as.push({ h, m, name: $('#name').value.trim(), at: nextAt(h, m, Date.now()) }); $('#name').value = ''; save(); rows(); draw(); arm(); $('.stage').scrollIntoView({ block: 'start' });
     };
-    const end = snooze => { hush(); if (ringing && snooze) ringing.at = Date.now() + 300000; ringing = null; save(); rows(); draw(); };
+    const arm = () => { const r = as.filter(a => a.at); if (ringing) return; Track.arm(r.map(a => ({ at: a.at, clip: opt.sound, times: RING })), S.tabAlarm + ' · ' + r.map(a => a.name || ftime(a.at, HERE)).join(' · '), () => { if (ringing) end(false); }); }; addEventListener('lockchange', arm);
+    const end = snooze => { hush(); if (ringing && snooze) ringing.at = Date.now() + 300000; ringing = null; save(); rows(); draw(); arm(); };
     $('#stop').onclick = () => end(false); $('#snooze').onclick = () => end(true);
     const soon = new Date(Date.now() + 36e5); $('#tm').value = pad(soon.getHours()) + ':00';
     rows(); fullscreen($('.stage'), $('#full'));
-    ticker(() => { const hit = as.find(a => a.at && a.at <= Date.now()); if (hit) { hit.at = 0; ringing = hit; save(); rows(); hush(); ring(); } draw(); }, 500);
+    ticker(() => { const hit = as.find(a => a.at && a.at <= Date.now()); if (hit) { const old = rangLocked(hit.at); hit.at = 0; ringing = hit; save(); rows(); hush(); if (!old) ring(); } draw(); }, 500); arm();
+    setInterval(() => { if (!Track.playing && !ringing) arm(); }, 60000); // alarms further than 12 hours join the track once they are near enough
   },
 
   workout() {
@@ -176,16 +183,21 @@ const PAGES = {
       say($('#go'), done ? S.start : end ? S.pause : i || left < steps[0][1] * 1000 ? S.resume : S.start); $('#reset').disabled = !done && !end && !i && left === steps[0][1] * 1000;
       skyHour = done ? 21.5 : color[k]; setTitle(end && c, done ? S.finished : S[k], BASE); wake(!!end);
     }
-    $('#go').onclick = () => { unlock(); if (done) load(); if (end) { left = Math.max(0, end - Date.now()); end = 0; } else end = Date.now() + left; draw(); };
-    $('#reset').onclick = load;
-    document.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { [cfg.w, cfg.r, cfg.n] = b.dataset.plan.split('-').map(Number); fill(); store.set('workout', cfg); load(); stage.scrollIntoView({ block: 'start' }); });
+    $('#go').onclick = () => { unlock(); if (done) load(); if (end) { left = Math.max(0, end - Date.now()); end = 0; } else end = Date.now() + left; draw(); arm(); };
+    const arm = () => {
+      if (!end) return Track.stop(); const ev = []; let e = end;
+      for (let k = i; k < steps.length; k++) { if (k > i) e += steps[k][1] * 1000; if (steps[k][1] > 5) for (const s of [3, 2, 1]) if (e - s * 1000 > Date.now()) ev.push({ at: e - s * 1000, clip: 'tick', times: 1 }); ev.push({ at: e, clip: opt.sound, times: k === steps.length - 1 ? 3 : 1 }); }
+      Track.arm(ev, S.tabWorkout, () => { if (end) { left = Math.max(0, end - Date.now()); end = 0; } draw(); arm(); }, () => { if (!end && !done) { end = Date.now() + left; draw(); arm(); } });
+    }; addEventListener('lockchange', arm);
+    $('#reset').onclick = () => { load(); Track.stop(); };
+    document.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { [cfg.w, cfg.r, cfg.n] = b.dataset.plan.split('-').map(Number); fill(); store.set('workout', cfg); load(); Track.stop(); stage.scrollIntoView({ block: 'start' }); });
     const fill = () => { for (const k of 'wrn') $('#c' + k).value = cfg[k]; };
-    for (const k of 'wrn') $('#c' + k).onchange = e => { const v = Math.round(+e.target.value), min = k === 'r' ? 0 : 1, max = k === 'n' ? 99 : 3600; if (v >= min && v <= max && e.target.value !== '') { cfg[k] = v; store.set('workout', cfg); load(); } else toast(min + '–' + max); fill(); };
+    for (const k of 'wrn') $('#c' + k).onchange = e => { const v = Math.round(+e.target.value), min = k === 'r' ? 0 : 1, max = k === 'n' ? 99 : 3600; if (v >= min && v <= max && e.target.value !== '') { cfg[k] = v; store.set('workout', cfg); load(); Track.stop(); } else toast(min + '–' + max); fill(); };
     fill(); load(); fullscreen(stage, $('#full'));
     ticker(() => {
       if (!end) return;
-      while (end && end <= Date.now()) { if (++i >= steps.length) { i = steps.length - 1; end = 0; done = true; beep(); buzz([300, 100, 300]); } else { end += steps[i][1] * 1000; beeped = 99; if (end > Date.now()) { beep(); buzz(200); } } }
-      const s = Math.ceil((end - Date.now()) / 1000); if (end && s <= 3 && s < beeped) { beeped = s; if (steps[i][1] > 5) beep(1); }
+      while (end && end <= Date.now()) { if (++i >= steps.length) { i = steps.length - 1; end = 0; done = true; if (!Track.playing) beep(); buzz([300, 100, 300]); } else { end += steps[i][1] * 1000; beeped = 99; if (end > Date.now()) { if (!Track.playing) beep(); buzz(200); } } }
+      const s = Math.ceil((end - Date.now()) / 1000); if (end && s <= 3 && s < beeped) { beeped = s; if (steps[i][1] > 5 && !Track.playing) beep(1); }
       draw();
     }, 100);
   },

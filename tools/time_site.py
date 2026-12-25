@@ -163,6 +163,13 @@ def out(rel, s):
     f = os.path.join(ROOT, rel); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, "w", encoding="utf-8").write(s)
 
 def build():
+    # shown for wrong addresses; without it some hosts answer every wrong address with the home page
+    out("404.html", f'''<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="{CSP}"><title>الصفحة مش موجودة | {e(STR["ar"]["brand"])}</title><link rel="icon" href="/assets/t/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/t/v/{VER}/app.css"></head>
+<body><main><section><div class="wrap text"><h1>الصفحة مش موجودة</h1><p>يمكن الرابط اتغيّر أو فيه حرف غلط.</p><p><a class="btn" href="/">افتح الصفحة الرئيسية</a></p></div></section>
+<section lang="en" dir="ltr"><div class="wrap text"><h2>Page not found</h2><p>The link may have changed or been mistyped.</p><p><a class="btn" href="/en/">Go to the home page</a></p></div></section></main></body></html>
+''')
     urls = []
     for L in LANGS:
         for k, sl in SLUG.items():

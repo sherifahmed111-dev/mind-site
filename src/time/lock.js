@@ -21,10 +21,13 @@ const Track = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && want && a) { sync(); if (a.paused && !a.ended) a.play().catch(() => {}); } });
   addEventListener('click', () => { if (blocked) play(); });
   return {
+    get armed() { return !!want; },
     get playing() { return !!want && !!a && !a.paused && !blocked; },
     arm(events, title, onPause, onPlay) { if (!canLock() || opt.vol <= 0 || !events.length) return stop(); want = { events, title, onPause, onPlay }; play(); state(); },
     stop
   };
 })();
+// For pages without a start button: arm now, when the option changes, and again once a far-off event is within 12 hours.
+const keepArmed = arm => { arm(); addEventListener('lockchange', arm); setInterval(() => { if (!Track.armed) arm(); }, 60000); };
 const RING = 40; // the alarm repeats for about a minute
 const rangLocked = end => canLock() && Date.now() - end > 65000; // it already rang while the screen was locked

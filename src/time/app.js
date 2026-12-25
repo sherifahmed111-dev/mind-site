@@ -43,7 +43,12 @@ const numEl = (text, cls = '') => { const n = el('span', { className: 'num ' + c
 // skyHour is set by timers; otherwise the sky follows the visitor's own clock.
 let skyHour = null; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const realHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
-function paintSky() { const cv = $('.stage>canvas'); if (cv && !document.hidden) drawSky(cv, skyHour ?? realHour(), !calm); }
+// Redraw only when the picture would really change: stars twinkle at night, the sun creeps the rest of the time.
+let skyKey = ''; const skyStill = calm || document.body.dataset.page === 'relax';
+function paintSky(force) {
+  const cv = $('.stage>canvas'); if (!cv || document.hidden) return; const h = skyHour ?? realHour(), night = h < 6.6 || h > 18, k = [h.toFixed(2), cv.clientWidth, cv.clientHeight, night && !skyStill ? Date.now() >> 7 : 0].join();
+  if (k !== skyKey || force === true) { skyKey = k; drawSky(cv, h, !skyStill); }
+}
 const dayOf = part => 6 + 12 * Math.min(1, Math.max(0, part));
 
 let toastT;

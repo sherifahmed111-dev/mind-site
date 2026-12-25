@@ -170,7 +170,7 @@ const PAGES = {
     const soon = new Date(Date.now() + 36e5); $('#tm').value = pad(soon.getHours()) + ':00';
     rows(); fullscreen($('.stage'), $('#full'));
     ticker(() => { const hit = as.find(a => a.at && a.at <= Date.now()); if (hit) { const old = rangLocked(hit.at); hit.at = 0; ringing = hit; save(); rows(); hush(); if (!old) ring(); } draw(); }, 500); arm();
-    setInterval(() => { if (!Track.playing && !ringing) arm(); }, 60000); // alarms further than 12 hours join the track once they are near enough
+    setInterval(() => { if (!Track.armed && !ringing) arm(); }, 60000); // alarms further than 12 hours join the track once they are near enough
   },
 
   workout() {
@@ -221,15 +221,16 @@ const PAGES = {
   countdown() {
     let cur; const d0 = new Date(); d0.setDate(d0.getDate() + 30); $('#d').value = dayKey(d0);
     $('#make').onsubmit = e => { e.preventDefault(); const ms = inputsToMs($('#d').value, $('#tm').value || '00:00', HERE); if (!Number.isFinite(ms)) return toast(S.pickDate); location.hash = makeLink(ms, $('#n').value.trim()); $('#view').scrollIntoView({ block: 'start' }); };
+    let was = 0; const arm = () => Track.arm(cur && cur.t > Date.now() ? [{ at: cur.t, clip: opt.sound, times: 8 }] : [], cur?.n || S.tabCountdown, () => {});
     const tick = () => {
-      if (!cur) return; const diff = cur.t - Date.now(), p = split(Math.abs(diff) + (diff > 0 ? 999 : 0));
+      if (!cur) return; const diff = cur.t - Date.now(); if (was > 0 && diff <= 0 && diff > -5000 && !Track.playing) { beep(); buzz([200, 100, 200]); } was = diff; const p = split(Math.abs(diff) + (diff > 0 ? 999 : 0));
       num($('#dd'), String(p.d)); num($('#hh'), pad(p.h)); num($('#mm'), pad(p.m)); num($('#ss'), pad(p.s));
       $('#when').textContent = (diff > 0 ? '' : S.since + ' ') + fdate(cur.t, HERE) + SEP + ftime(cur.t, HERE);
     };
     const load = () => { cur = readLink(location.hash); $('#acts').hidden = $('#units').hidden = !cur; $('#name').textContent = cur ? cur.n || S.tabCountdown : S.howLong; if (!cur) $('#when').textContent = S.cdIntro; $('#mk').textContent = cur ? S.cdNew : S.cdMake; tick(); };
     $('#share').onclick = () => share(cur.n || S.tabCountdown, location.href);
     $('#img').onclick = () => { const past = cur.t < Date.now(), p = split(Math.abs(cur.t - Date.now())), n = p.d || p.h, full = unit(n, p.d ? 'day' : 'hour'); saveCard('countdown.png', new Date(cur.t).getHours(), cur.n || S.tabCountdown, fnum(n), t(past ? 'passed' : 'left', full), fdate(cur.t, HERE)); };
-    addEventListener('hashchange', load); load(); ticker(tick, 1000);
+    addEventListener('hashchange', () => { was = 0; load(); arm(); }); load(); ticker(tick, 1000); keepArmed(arm);
   },
 
   meeting() {
@@ -293,7 +294,9 @@ langSel.onchange = () => goLang(langSel.value);
   }
 }
 { const on = $('.tabs [aria-current]'), box = $('.tabs'); if (on) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - on.clientWidth) / 2; }
-addEventListener('pointerdown', unlock, { passive: true });
+// a finger only counts as permission for sound once it lifts, so pointerdown alone is too early on phones
+for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, unlock, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') unlock(); });
 options(); backupUI(); (PAGES[document.body.dataset.page] || MORE[document.body.dataset.page])?.();
 paintSky(); setInterval(paintSky, calm ? 1000 : 120); addEventListener('resize', paintSky);
 { // install button: one tap where the browser supports it, instructions on iPhone and iPad

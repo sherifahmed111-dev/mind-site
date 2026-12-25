@@ -25,6 +25,10 @@ VER = hashlib.sha256((js + css + rd("strings.txt") + rd("names.json") + open(os.
 GROUPS = [("gDaily", ["day", "notes", "tasks", "habits", "tasbih"]), ("gFun", ["relax", "sounds", "wheel"]), ("gTimers", ["timer", "focus", "workout", "alarm"]), ("gDates", ["calendar", "countdown", "world", "meeting", "age", "dates"])]
 ORDER = ["day", "notes", "timer", "tasbih", "relax", "focus", "tasks", "habits", "sounds", "calendar", "countdown", "world", "wheel", "alarm", "workout", "meeting", "age", "dates"]
 SLUG = {"home": "", **{k: k + "/" for k in ORDER}, "world": "world-clock/", "about": "about/"}
+# Payment links for the support page. The page and its footer link exist only when at least one is set.
+SUPPORT = {k: os.environ.get("SUPPORT_" + k.upper(), v) for k, v in {"paypal": "", "gumroad": "", "instapay": ""}.items()}
+SUPPORT = {k: v for k, v in SUPPORT.items() if v.startswith("https://")}
+if SUPPORT: SLUG["support"] = "support/"
 ICON = {
  "timer": '<path d="M6 3h12M6 21h12M7 3c0 5 10 7 10 18M17 3c0 5-10 7-10 18"/>',
  "focus": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
@@ -109,6 +113,15 @@ def body(k, L):
         return stage(f'<h1>{s["tabNotes"]}</h1>{big("big", "", "hidden")}<p id="main" role="status">{s["dNotes"]}</p>{lst}') + "<main>" + sec("", f'<form id="set"><label>{s["noteLab"]}<textarea class="short" id="txt" maxlength="4000" placeholder="{s["egNote"]}"></textarea></label><label style="margin-top:10px">{s["remind"]}<input id="when" type="datetime-local"></label><div class="chips" style="margin-top:8px"><button class="chip" id="c1" type="button">{s["in1h"]}</button><button class="chip" id="c2" type="button">{s["tonight"]}</button><button class="chip" id="c3" type="button">{s["tomorrow"]}</button></div><button class="btn" type="submit" style="margin-top:12px">{s["save"]}</button></form>') + sec("", f'<label id="find" hidden>{s["find"]}<input id="q" type="search" autocomplete="off"></label><p id="none" hidden>{s["noHit"]}</p><ul class="list" id="list"></ul><p class="note">{s["phoneNote"]}</p>') + backup + lock + "</main>"
     if k == "habits":
         return stage(f'<h1>{s["tabHabits"]}</h1>{big("big", "", "hidden")}<p id="main" role="status">{s["dHabits"]}</p>') + "<main>" + sec("", addform(s["newHabit"], s["egHabit"]) + '<ul class="list" id="list"></ul>') + backup + "</main>"
+    if k == "support":
+        card = lambda key, ic, h, t, *b: f'<article class="give" data-give="{key}"><span class="gi">{ic}</span><h2>{h}</h2><p>{t}</p>{"".join(b)}</article>'
+        go = lambda key, text, ghost="": f'<a class="btn{ghost}" href="{e(SUPPORT[key])}" target="_blank" rel="noopener">{text}</a>' if key in SUPPORT else ""
+        svg = lambda d: f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{d}</svg>'
+        world = card("world", svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>'), s["supWorld"], s["supWorldT"] if "gumroad" in SUPPORT else s["supPayT"], '<div class="row">', go("paypal", "PayPal"), go("gumroad", s["supCard"], " ghost" if "paypal" in SUPPORT else ""), "</div>") if {"paypal", "gumroad"} & set(SUPPORT) else ""
+        local = card("local", svg('<rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M10 18.500h4M12 6.500v7M9.500 11l2.500 2.500 2.500-2.500"/>'), s["supLocal"], s["supLocalT"], go("instapay", s["supOpen"])) if "instapay" in SUPPORT else ""
+        heart = '<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500S3 15 3 8.800A4.800 4.800 0 0112 6.500a4.800 4.800 0 019 2.300C21 15 12 20.500 12 20.500z"/></svg>'
+        free = card("free", svg('<path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>'), s["supFree"], s["supFreeT"], f'<button class="btn ghost" id="send" type="button">{s["supSend"]}</button>')
+        return stage(f'{heart}<h1>{s["tabSupport"]}</h1><p>{s["dSupport"]}</p>') + f'<main><section><div class="wrap"><div class="gives">{world}{local}{free}</div><p class="note">{s["supNote"]}</p></div></section></main>'
     if k == "tasbih":
         goals = "".join(f'<button class="chip" type="button" data-g="{g}">{g or s["openCount"]}</button>' for g in (33, 99, 100, 1000, 0))
         return stage(f'<h1>{s["tabTasbih"]}</h1><p id="phr" lang="ar" dir="auto">&nbsp;</p><button class="tapbtn" id="tap" type="button"><svg viewBox="0 0 100 100" id="beads" aria-hidden="true"></svg><span>{big("n", "0")}<small id="of" dir="ltr">&nbsp;</small></span></button><p id="main">{s["tapCount"]}</p>{row(f"""<button class="btn ghost" id="undo" type="button">{s["undo"]}</button>""", reset, full)}') + "<main>" + sec(s["phrase"], '<div class="chips" id="phrases" lang="ar"></div><div style="height:16px"></div>' + addform(s["ownPhrase"], "") + '<ul class="list" id="list"></ul>') + sec(s["roundOf"], f'<div class="chips" id="goals">{goals}</div><label class="check" style="margin-top:12px"><input id="tick" type="checkbox">{s["tapSound"]}</label><p class="note">{s["tasNote"]}</p>') + backup + "</main>"
@@ -154,7 +167,7 @@ def page(k, L):
 </head><body data-page="{k}">
 <header class="top"><div class="wrap"><div class="bar"><a class="brand" href="{p}"><span>{e(s["brand"])}</span><small>{e(s["slogan"])}</small></a><select id="lang" aria-label="{e(s["language"])}">{"".join(f'<option value="{l}" lang="{l}"{" selected" if l == L else ""}>{n}</option>' for l, n in LANGS.items())}</select></div><nav class="tabs" aria-label="{e(s["tools"])}">{tabs}</nav></div></header>
 {body(k, L)}
-<footer><div class="wrap"><button class="btn ghost" id="install" type="button" hidden>{e(s["install"])}</button><br><a href="{p}about/">{e(s["about"])}</a><div class="langs">{"".join(f'<a href="{pre(l)}{SLUG[k]}" lang="{l}" hreflang="{l}">{n}</a>' for l, n in LANGS.items() if l != L)}</div></div></footer>
+<footer><div class="wrap"><button class="btn ghost" id="install" type="button" hidden>{e(s["install"])}</button><br><a href="{p}about/">{e(s["about"])}</a>{f""" · <a href="{p}support/">♥ {e(s["tabSupport"])}</a>""" if SUPPORT and k != "support" else ""}<div class="langs">{"".join(f'<a href="{pre(l)}{SLUG[k]}" lang="{l}" hreflang="{l}">{n}</a>' for l, n in LANGS.items() if l != L)}</div></div></footer>
 <script src="/assets/t/v/{VER}/app.js" defer></script>
 </body></html>
 '''

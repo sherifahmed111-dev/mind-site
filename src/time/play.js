@@ -139,6 +139,12 @@ function toys(cv, onPop) {
 
 const TOYS = ['pop', 'strum', 'slime', 'balloon', 'smash', 'spin', 'funny', 'breathe'];
 Object.assign(MORE, {
+  support() {
+    // whoever lives where InstaPay works sees it first
+    const l = $('[data-give=local]'); if (l && HERE === 'Africa/Cairo') l.parentNode.prepend(l);
+    $('#send').onclick = () => share($('.brand span').textContent, $('.brand').href);
+  },
+
   relax() {
     let n = Math.max(0, Math.floor(+store.get('popped', 0)) || 0), cur = TOYS.includes(store.get('toy', '')) ? store.get('toy', '') : 'pop', saveT; const cv = $('#toy'), chips = $('#toys'), main = $('#main');
     const tell = () => say(main, cur === 'pop' && n ? t('poppedN', fnum(n)) : S['h' + nCap(cur).slice(1)]);

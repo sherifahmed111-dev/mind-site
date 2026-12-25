@@ -147,6 +147,9 @@ def lang_js(L):
     skip = ("ti", "a1", "a2", "a3", "a4", "a5")
     return "addEventListener('error',e=>{try{if(!sessionStorage.heal&&/\\/assets\\/t\\//.test(e.filename||(e.target&&(e.target.src||e.target.href))||'')){sessionStorage.heal=1;(self.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):Promise.resolve()).finally(()=>location.reload())}}catch{}},true);\n" + "try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('time.opt')||'{}').theme||'auto'}catch{}\n" + f"window.STR={json.dumps({a: b for a, b in STR[L].items() if not (a.startswith(skip) and a != 'time' and a != 'timeUp')}, ensure_ascii=False)};window.LANGS={OFFER};window.NAMES={json.dumps(NAMES.get(L, {}), ensure_ascii=False)};\n"
 
+# tells search engines what the site is called
+SITENAME = f'<script type="application/ld+json">{{"@context":"https://schema.org","@type":"WebSite","name":"Mind","url":"{SITE}/"}}</script>'
+
 def page(k, L):
     s, p = STR[L], pre(L); url = lambda l: SITE + pre(l) + SLUG[k]
     ti = s["about"] if k == "about" else s["ti" + cap(k)]
@@ -162,9 +165,9 @@ def page(k, L):
 <title>{e(ti)}</title><meta name="description" content="{e(de)}">
 <link rel="canonical" href="{url(L)}">{alt}<link rel="alternate" hreflang="x-default" href="{url("en")}">
 <meta property="og:title" content="{e(ti)}"><meta property="og:description" content="{e(de)}"><meta property="og:url" content="{url(L)}"><meta property="og:type" content="website"><meta property="og:image" content="{SITE}/assets/t/icon-512.png">
-<meta name="theme-color" content="#1565ac"><link rel="manifest" href="/assets/t/{L}.webmanifest"><link rel="icon" href="/assets/t/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/t/icon-192.png">
+<meta name="theme-color" content="#1565ac"><link rel="manifest" href="/assets/t/{L}.webmanifest"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/assets/t/icon-192.png" type="image/png" sizes="192x192"><link rel="icon" href="/assets/t/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/t/icon-192.png">
 <link rel="stylesheet" href="/assets/t/v/{VER}/app.css"><script src="/assets/t/v/{VER}/lang-{L}.js"></script>
-</head><body data-page="{k}">
+{SITENAME if k == "home" else ""}</head><body data-page="{k}">
 <header class="top"><div class="wrap"><div class="bar"><a class="brand" href="{p}"><span>{e(s["brand"])}</span><small>{e(s["slogan"])}</small></a><select id="lang" aria-label="{e(s["language"])}">{"".join(f'<option value="{l}" lang="{l}"{" selected" if l == L else ""}>{n}</option>' for l, n in LANGS.items())}</select></div><nav class="tabs" aria-label="{e(s["tools"])}">{tabs}</nav></div></header>
 {body(k, L)}
 <footer><div class="wrap"><button class="btn ghost" id="install" type="button" hidden>{e(s["install"])}</button><br><a href="{p}about/">{e(s["about"])}</a>{f""" · <a href="{p}support/">♥ {e(s["tabSupport"])}</a>""" if SUPPORT and k != "support" else ""}<div class="langs">{"".join(f'<a href="{pre(l)}{SLUG[k]}" lang="{l}" hreflang="{l}">{n}</a>' for l, n in LANGS.items() if l != L)}</div></div></footer>

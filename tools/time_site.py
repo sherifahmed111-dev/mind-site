@@ -21,7 +21,7 @@ OFFER = json.dumps({l: [STR[l]["offerLang"], LANGS[l]] for l in LANGS}, ensure_a
 
 js = "(()=>{'use strict';\n" + rd("lib.js") + rd("cities.js") + rd("sky.js") + rd("app.js") + rd("lock.js") + rd("more.js") + rd("play.js") + rd("pages.js") + "})();\n"
 css = rd("app.css")
-VER = hashlib.sha256((js + css + rd("strings.txt") + rd("names.json")).encode()).hexdigest()[:10]
+VER = hashlib.sha256((js + css + rd("strings.txt") + rd("names.json") + open(os.path.abspath(__file__), encoding="utf-8").read()).encode()).hexdigest()[:10]
 GROUPS = [("gDaily", ["day", "notes", "tasks", "habits", "tasbih"]), ("gFun", ["relax", "sounds", "wheel"]), ("gTimers", ["timer", "focus", "workout", "alarm"]), ("gDates", ["calendar", "countdown", "world", "meeting", "age", "dates"])]
 ORDER = ["day", "notes", "timer", "tasbih", "relax", "focus", "tasks", "habits", "sounds", "calendar", "countdown", "world", "wheel", "alarm", "workout", "meeting", "age", "dates"]
 SLUG = {"home": "", **{k: k + "/" for k in ORDER}, "world": "world-clock/", "about": "about/"}
@@ -163,6 +163,17 @@ def out(rel, s):
     f = os.path.join(ROOT, rel); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, "w", encoding="utf-8").write(s)
 
 def build():
+    # read by Cloudflare Pages: security headers, and versioned files are kept by the browser for a year
+    out("_headers", """/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+/assets/t/v/*
+  Cache-Control: public, max-age=31536000, immutable
+/sw.js
+  Cache-Control: no-cache
+""")
     # shown for wrong addresses; without it some hosts answer every wrong address with the home page
     out("404.html", f'''<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">

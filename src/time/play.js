@@ -68,7 +68,9 @@ function toys(cv, onPop) {
     const make = () => { dirty = 3; cells = []; const n = Math.max(5, Math.round(W / 66)), s = W / (n + .5), rows = Math.max(3, Math.floor((H - s * .1) / (s * .88))); for (let r = 0; r < rows; r++) for (let c = 0; c < n; c++) cells.push({ x: s * (c + .5 + (r % 2 ? .5 : 0)), y: s * (.55 + r * .88), r: s * .43, p: 0, k: 0 }); fresh = 1; const r = s * .43, w = r * 2 + 10;
       dome = stamp(w, w, g => { g.translate(0, 3); ring(g, r, '#00143a40'); g.translate(0, -3); const q = g.createRadialGradient(-r * .35, -r * .4, r * .05, 0, 0, r); q.addColorStop(0, '#ffffffe6'); q.addColorStop(.35, '#d6ecff99'); q.addColorStop(1, '#a9d4ff4d'); ring(g, r, q, '#ffffffa6'); });
       flat = stamp(w, w, g => { ring(g, r * .9, '#00143a33', '#ffffff66'); g.beginPath(); g.arc(0, 0, r * .5, .4, 2.6); g.moveTo(-r * .3, -r * .25); g.quadraticCurveTo(0, -r * .5, r * .35, -r * .15); g.stroke(); }); };
-    const hit = (px, py) => { const c = cells.find(c => !c.p && Math.hypot(c.x - px, c.y - py) < c.r * 1.1); if (!c) return; c.p = 1; fx('pop', 1 - c.y / H * .6 - Math.random() * .4); buzz(12); onPop(); if (cells.every(c => c.p)) { fx('sheet'); confetti(W / 2, H / 2, 60); setTimeout(make, 800); } };
+    const burst = c => { c.p = 1; fx('pop', 1 - c.y / H * .6 - Math.random() * .4); buzz(12); onPop(); if (cells.every(c => c.p)) { fx('sheet'); confetti(W / 2, H / 2, 60); setTimeout(make, 800); } };
+    // every bubble along the finger's last stretch pops, so a fast slide skips none
+    const hit = (px, py, ox = px, oy = py) => { const dx = px - ox, dy = py - oy, l = dx * dx + dy * dy; for (const c of cells) { if (c.p) continue; const u = l ? Math.min(1, Math.max(0, ((c.x - ox) * dx + (c.y - oy) * dy) / l)) : 0; if (Math.hypot(ox + u * dx - c.x, oy + u * dy - c.y) < c.r * 1.2) burst(c); } };
     return { size: make, down: hit, move: hit, idle: () => !fresh && cells.every(c => Math.abs(c.p - c.k) < .01), draw(dt) { fresh = Math.max(0, fresh - dt * 3); for (const c of cells) { c.k += (c.p - c.k) * Math.min(1, dt * 22); if (c.k < .5) dome(c.x, c.y, (1 - fresh * .3) * (1 - c.k * .2)); else flat(c.x, c.y);} } };
   })();
   T.strum = (() => {

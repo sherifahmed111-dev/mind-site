@@ -46,7 +46,7 @@ const realHour = () => { const d = new Date(); return d.getHours() + d.getMinute
 // Redraw only when the picture would really change: stars twinkle at night, the sun creeps the rest of the time.
 let skyKey = ''; const skyStill = calm || ['relax', 'challenge'].includes(document.body.dataset.page);
 function paintSky(force) {
-  const cv = $('.stage>canvas'); if (!cv || document.hidden) return; const h = skyHour ?? realHour(), night = h < 6.6 || h > 18, k = [h.toFixed(2), cv.clientWidth, cv.clientHeight, night && !skyStill ? Date.now() >> 7 : 0].join();
+  const cv = $('.stage>canvas'); if (!cv || document.hidden) return; const H = cv.clientHeight; if (force !== true && skyKey && cv.getBoundingClientRect().bottom < 0) return; const h = skyHour ?? realHour(), k = [h.toFixed(2), cv.clientWidth, H, skyStill ? 0 : Math.floor(Date.now() / 160)].join();
   if (k !== skyKey || force === true) { skyKey = k; drawSky(cv, h, !skyStill); }
 }
 const dayOf = part => 6 + 12 * Math.min(1, Math.max(0, part));

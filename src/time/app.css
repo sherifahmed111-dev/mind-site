@@ -256,3 +256,28 @@ body{padding-bottom:62px;padding-bottom:calc(62px + env(safe-area-inset-bottom))
 .brk .big{margin-bottom:0}.brk.playing .big{font-size:44px}.brk #count{margin-top:12px;font-size:14.5px}.brk.playing #main{min-height:0}
 
 h1:focus{outline:0}.dock a,.app{transition:transform .3s cubic-bezier(.3,1.35,.5,1),opacity .15s}.dock a:active,.app:active{transform:scale(.92);opacity:.75;transition-duration:.06s}
+
+/* ===== depth and light ===== */
+:root{--lift:0 1px 2px #0b1f3f0f,0 10px 22px -14px #0b1f3f4d;--edge:inset 0 1px 0 #ffffffd9}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--lift:0 1px 2px #0006,0 14px 26px -16px #000c;--edge:inset 0 1px 0 #ffffff14}}
+:root[data-theme=dark]{--lift:0 1px 2px #0006,0 14px 26px -16px #000c;--edge:inset 0 1px 0 #ffffff14}
+.tile,.nrow,.evt,details.opts,.t-item.card,.inst li,.clr{box-shadow:var(--edge),var(--lift)}
+.tile,.evt,.nrow{background:linear-gradient(165deg,var(--bg) -20%,var(--soft) 70%)}
+.evt[aria-pressed=true]{box-shadow:var(--edge),var(--lift),inset 0 0 0 1px var(--accent)}.clr[aria-pressed=true]{box-shadow:var(--lift),inset 0 0 0 1px var(--accent)}
+/* icons: enamel with light from above and their own coloured shadow */
+.ic{position:relative;--gl:#1a5fb4;box-shadow:inset 0 1px 0 #ffffff8c,inset 0 -7px 12px -4px #00000038,0 7px 14px -6px var(--gl)}.ic::before{content:"";position:absolute;left:8%;right:8%;top:5%;height:46%;border-radius:inherit;background:linear-gradient(#ffffff5c,#ffffff05);pointer-events:none}.ic svg{position:relative;filter:drop-shadow(0 1px 1px #0000003d)}
+.g1 .ic{--gl:#1a5fb4;background:linear-gradient(150deg,#63b3ff,#2f7fe0 48%,#1650a3)}.g2 .ic{--gl:#cf3a78;background:linear-gradient(150deg,#ff9fae,#ee5a8d 50%,#b92a6b)}.g3 .ic{--gl:#cf6414;background:linear-gradient(150deg,#ffc764,#f08f2a 50%,#bd560d)}.g4 .ic{--gl:#107463;background:linear-gradient(150deg,#5ce0b4,#1fa37c 50%,#0c6152)}
+/* the big cards: a lit room with two glass orbs, the icon on frosted glass */
+.card{box-shadow:inset 0 1px 0 #ffffff59,inset 0 0 0 1px #ffffff1f,0 16px 26px -18px #0b1f3f}.card::after{width:168px;height:168px;top:-58px;right:-52px;background:radial-gradient(circle at 36% 74%,#ffffff57 0,#ffffff1f 34%,#ffffff0d 62%,#ffffff40 100%);box-shadow:inset 0 0 0 1px #ffffff2e}.card::before{content:"";position:absolute;right:26px;top:66px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#ffffff8c,#ffffff24 45%,#ffffff12 72%,#ffffff4d);pointer-events:none}[dir=rtl] .card::before{right:auto;left:26px}[dir=rtl] .card::after{right:auto;left:-52px}
+.card svg{width:56px;height:56px;padding:12px;border-radius:18px;background:linear-gradient(150deg,#ffffff59,#ffffff1f);box-shadow:inset 0 1px 0 #ffffff80,inset 0 0 0 1px #ffffff2e,0 8px 14px -8px #0006;stroke-width:1.7;z-index:1}.card b,.card small{position:relative;z-index:1}.card b{text-shadow:0 1px 6px #0003}
+.rail{padding-bottom:28px;margin-bottom:-18px}
+/* buttons */
+main .btn:not(.ghost),.ibar .btn,.offer .btn{box-shadow:inset 0 1px 0 #ffffff4d,0 8px 16px -10px var(--accent)}.stage .btn:not(.ghost){box-shadow:0 10px 22px -12px #000a,inset 0 -2px 0 #0b1f3f14}.stage .btn.ghost{background:linear-gradient(#ffffff38,#ffffff17);border-color:#ffffff73;box-shadow:inset 0 1px 0 #ffffff4d}
+.stage h1,.stage p,.stage .num{text-shadow:0 1px 2px #0003,0 2px 14px #00102e59}
+/* soap bubbles over the sky */
+.fb{background:radial-gradient(ellipse 34% 20% at 33% 22%,#ffffffe6 0,#ffffff80 45%,#fff0 100%),radial-gradient(circle at 70% 80%,#ffffff4d 0,#fff0 26%),radial-gradient(circle at 50% 50%,#fff0 52%,#ffffff24 80%,#ffffff6b 100%);box-shadow:inset 0 0 0 1px #ffffff80,0 8px 18px -10px #00143a80}
+@supports ((-webkit-mask:radial-gradient(#000,#000)) or (mask:radial-gradient(#000,#000))) and (background:conic-gradient(red,red)){.fb::before{content:"";position:absolute;inset:1px;border-radius:50%;background:conic-gradient(from 200deg,#ff9ad5,#ffd98a,#a8f5cf,#8fd0ff,#c3a4ff,#ff9ad5,#ffe39a,#9fe8ff,#ff9ad5);-webkit-mask:radial-gradient(circle,#0000 48%,#000 72%);mask:radial-gradient(circle,#0000 48%,#000 72%);opacity:.5}}
+/* the bottom bar floats on frosted glass, and the open page sits in a pill of light */
+@media (max-width:799px){@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.dock{background:none;border-top-color:transparent}.dock::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg);opacity:.86;border-top:1px solid var(--line)}.dock{-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}}
+.dock a{position:relative}.dock a[aria-current] svg{box-sizing:content-box;padding:4px 15px;margin:-4px 0;border-radius:99px;background:var(--soft);box-shadow:var(--edge),inset 0 0 0 1px var(--line)}}
+@media (prefers-contrast:more),(prefers-reduced-transparency:reduce){.dock::before{opacity:1}}

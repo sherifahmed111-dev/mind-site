@@ -59,7 +59,7 @@ function shell() {
 }
 function install() {
   const ua = navigator.userAgent, ios = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), phone = ios || /Android|HarmonyOS|OpenHarmony|Mobile/i.test(ua), inside = /FBAN|FBAV|Instagram|Line\/|musical_ly|Bytedance|TikTok|Snapchat|LinkedInApp|Twitter|MicroMessenger|; wv\)/i.test(ua);
-  const app = matchMedia('(display-mode:standalone)').matches || navigator.standalone, b = $('#install'), card = $('#instCard'); let ask; if (app) return;
+  const app = matchMedia('(display-mode:standalone)').matches || navigator.standalone, b = $('#install'); let ask; if (app) return;
   // The steps open in a window of their own, so they are seen from whichever button was pressed.
   const how = () => {
     const old = $('#instWin'); if (old) old.remove(); const from = document.activeElement, text = inside ? S.inApp : ios ? S.inIos : S.inMenu, pic = el('div', { className: 'instpic' }), x = el('button', { className: 'x', type: 'button', textContent: '×' }), ok = el('button', { className: 'btn', type: 'button', textContent: inside ? S.inCopy : S.close });
@@ -70,10 +70,10 @@ function install() {
     x.onclick = shut; ok.onclick = () => { if (inside) copy($('.brand').href); shut(); }; win.onclick = e => { if (e.target === win) shut(); }; win.onkeydown = e => { if (e.key === 'Escape') shut(); }; document.body.append(win); ok.focus({ preventScroll: true });
   };
   const go = async () => { if (ask) { const p = ask; ask = null; p.prompt(); try { const r = await p.userChoice; if (r.outcome === 'accepted') hide(); } catch {} } else how(); };
-  const hide = () => { b.hidden = true; if (card) card.hidden = true; };
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; if (card && !later()) card.hidden = false; }); addEventListener('appinstalled', hide);
-  const later = () => Date.now() - store.get('instLater', 0) < 14 * 864e5; if (phone) { b.hidden = false; if (card && !later()) card.hidden = false; }
-  b.onclick = go; if (card) { $('#instGo').onclick = go; $('#instX').onclick = () => { store.set('instLater', Date.now()); card.hidden = true; }; }
+  const bar = v => { document.documentElement.dataset.inst = v ? '1' : ''; }, hide = () => { b.hidden = true; bar(false); };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; if (!later()) bar(true); }); addEventListener('appinstalled', hide);
+  const later = () => Date.now() - store.get('instLater', 0) < 14 * 864e5; if (phone) b.hidden = false;
+  b.onclick = $('#instGo').onclick = go; $('#instX').onclick = () => { store.set('instLater', Date.now()); bar(false); };
 }
 // Home: a few bubbles float over the sky and can be popped; the cards start with what this visitor most likely wants.
 function heroPlay() {

@@ -75,7 +75,7 @@ def body(k, L):
     lst = '<p id="lockState" role="status" hidden></p>'
     if k == "home":
         chips = "".join(f'<a class="chip" href="{p}timer/#m={m}">{mins(m)}</a>' for m in (3, 5, 10, 25, 45, 60))
-        tile = lambda t: f'<li><a class="tile" href="{p}{SLUG[t]}"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON[t]}</svg><b>{s["tab" + cap(t)]}</b><span data-live="{t}">{s["d" + cap(t)]}</span></a></li>'
+        tile = lambda t: f'<li><a class="tile" href="{p}{SLUG[t]}"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON[t]}</svg><b>{s["tab" + cap(t)]}</b> <span data-live="{t}">{s["d" + cap(t)]}</span></a></li>'
         return stage(f'<h1>{s["nowTime"]}</h1>{big("clock", "--:--")}<p id="date">&nbsp;</p><p id="where">&nbsp;</p>') + "<main>" + sec(s["startTimer"], f'<div class="chips">{chips}</div>') + "".join(sec(s[g], f'<ul class="tiles">{"".join(tile(t) for t in ts)}</ul>') for g, ts in GROUPS) + opts(b=True) + backup + "</main>"
     if k == "timer":
         chips = "".join(f'<button class="chip" type="button" data-min="{m}">{mins(m)}</button>' for m in (1, 2, 3, 5, 10, 15, 20, 25, 30, 45, 60, 90))
@@ -154,7 +154,7 @@ def page(k, L):
     s, p = STR[L], pre(L); url = lambda l: SITE + pre(l) + SLUG[k]
     ti = s["about"] if k == "about" else s["ti" + cap(k)]
     de = s["a1t"] if k == "about" else (s["slogan"] + ". " + s["tiHome"] + ". " if k == "home" else s["d" + cap(k)] + " ") + s["free"]
-    if k == "home": ti = s["brand"] + ": " + s["slogan"]
+    if k == "home": ti = s["brand"] + ": " + s["slogan"] + " | " + s["hoTitle"]
     if k == "about": ti += " | " + s["brand"]
     tabs = "".join(f'<a href="{p}{SLUG[t]}"{" aria-current=page" if t == k else ""}>{e(s["tab" + cap(t)])}</a>' for t in ORDER)
     alt = "".join(f'<link rel="alternate" hreflang="{l}" href="{url(l)}">' for l in LANGS)

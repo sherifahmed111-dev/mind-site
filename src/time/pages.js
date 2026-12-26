@@ -62,7 +62,7 @@ const PAGES = {
     const q = Number(new URLSearchParams(location.hash.slice(1)).get('m'));
     if (q > 0 && q < 1440) { if (!ts[0].end) ts[0] = fresh(q * 60000); else ts.push(fresh(q * 60000)); history.replaceState(null, '', location.pathname); }
     const auto = q > 0 && q < 1440 && ts.find(o => !o.end && o.dur === q * 60000 && Date.now() - o.id < 5000); if (auto) auto.end = Date.now() + auto.left;
-    const save = () => store.set('timers', ts), left = o => o.end ? o.end - Date.now() : o.left;
+    const save = () => store.set('timers', ts), left = o => o.end ? o.end - Date.now() : o.left; if (auto) save();
     const label = o => o.rang ? S.stopSound : o.end ? S.pause : o.left < o.dur ? S.resume : S.start;
     const quiet = () => { if (!ts.some(o => o.rang)) hush(); };
     function toggle(o) {
@@ -309,4 +309,4 @@ for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) ad
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') unlock(); });
 options(); backupUI(); (PAGES[document.body.dataset.page] || MORE[document.body.dataset.page])?.();
 paintSky(); setInterval(paintSky, calm ? 1000 : 120); addEventListener('resize', paintSky);
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage([...document.querySelectorAll('.app, .brand')].map(a => new URL(a.href).pathname).concat([...document.scripts].map(s => new URL(s.src)).filter(u => u.pathname.includes('/lang-')).map(u => u.pathname + u.search)))).catch(() => {});
+LIFE.on.push(() => { Track.stop(); hush(); wake(false); });

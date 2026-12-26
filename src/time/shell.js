@@ -76,11 +76,11 @@ function install() {
     const app = el('div', { className: 'instapp' }, el('img', { src: '/assets/t/icon-192.png', width: 60, height: 60, alt: '' }), el('p', { textContent: S.inText }));
     const shut = popup(S.inTitle, app, ...(inside ? [note, el('a', { className: 'btn', textContent: S.inOpen, href: ios ? 'x-safari-' + link : `intent://${bare}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(link)};end` }), el('button', { className: 'btn ghost', type: 'button', textContent: S.inCopy, onclick: () => { copy(link); shut(); } })] : [list, note]));
   };
-  const go = async () => { if (ask) { const p = ask; ask = null; p.prompt(); try { const r = await p.userChoice; if (r.outcome === 'accepted') hide(); } catch {} } else how(); };
+  const go = async () => { if (ask) { const p = ask; ask = LIFE.ask = null; p.prompt(); try { const r = await p.userChoice; if (r.outcome === 'accepted') hide(); } catch {} } else how(); };
   const bar = v => { document.documentElement.dataset.inst = v; }, hide = () => { b.hidden = true; bar(''); };
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; bar(later() ? '2' : '1'); }); addEventListener('appinstalled', () => { hide(); const w = $('#shWin'); if (w) w.remove(); toast(S.inDone, 5000); });
+  const can = () => { ask = LIFE.ask; if (ask) { b.hidden = false; bar(later() ? '2' : '1'); } }; addEventListener('canask', can); addEventListener('appinstalled', () => { hide(); const w = $('#shWin'); if (w) w.remove(); toast(S.inDone, 5000); });
   const later = () => { try { return !!sessionStorage.instX; } catch { return false; } }; if (phone) b.hidden = false;
-  b.onclick = $('#instGo').onclick = $('#instTop').onclick = go; $('#instX').onclick = () => { try { sessionStorage.instX = 1; } catch {} bar('2'); };
+  can(); b.onclick = $('#instGo').onclick = $('#instTop').onclick = go; $('#instX').onclick = () => { try { sessionStorage.instX = 1; } catch {} bar('2'); };
 }
 // Home: a few bubbles float over the sky and can be popped; the cards start with what this visitor most likely wants.
 function heroPlay() {

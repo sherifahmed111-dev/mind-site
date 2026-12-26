@@ -437,6 +437,12 @@ clPink|وردي|Pink|Rosa|Rose|Rosa|Rosa|Pembe|Merah muda
 clLav|لافندر|Lavender|Lavanda|Lavande|Lavendel|Lavanda|Lavanta|Lavender
 clMint|نعناع|Mint|Menta|Menthe|Minze|Menta|Nane|Mint
 clSun|غروب|Sunset|Atardecer|Coucher de soleil|Abendrot|Pôr do sol|Gün batımı|Senja
+clAqua|أكوا|Aqua|Aqua|Aqua|Aqua|Aqua|Akua|Aqua
+clBlue|أزرق مضيء|Bright blue|Azul brillante|Bleu vif|Leuchtblau|Azul vivo|Parlak mavi|Biru terang
+clBlush|توتي|Berry|Frambuesa|Framboise|Beere|Framboesa|Ahududu|Beri
+clOrange|برتقالي|Orange|Naranja|Orange|Orange|Laranja|Turuncu|Oranye
+clClay|طيني|Clay|Arcilla|Argile|Ton|Argila|Kil|Tanah liat
+clGreen|أخضر|Green|Verde|Vert|Grün|Verde|Yeşil|Hijau
 inTitle|Mind على شاشة الهاتف|Mind on your home screen|Mind en tu pantalla de inicio|Mind sur votre écran d’accueil|Mind auf deinem Startbildschirm|Mind na sua tela de início|Mind ana ekranında|Mind di layar utamamu
 inText|يفتح كأي تطبيق، ويعمل دون إنترنت بعد أول زيارة. بلا متجر، وبمساحة صغيرة جدًا.|It opens like an app, and offline after your first visit. No app store, very little space.|Se abre como una app, y sin internet tras la primera visita. Sin tienda y ocupa muy poco.|Il s’ouvre comme une appli, et hors ligne après la première visite. Sans boutique, très léger.|Öffnet sich wie eine App, nach dem ersten Besuch auch offline. Ohne App-Store, braucht kaum Platz.|Abre como um app, e sem internet depois da primeira visita. Sem loja e ocupa muito pouco.|Uygulama gibi açılır, ilk ziyaretten sonra internetsiz de çalışır. Mağaza gerekmez, çok az yer kaplar.|Terbuka seperti aplikasi, dan tanpa internet setelah kunjungan pertama. Tanpa toko aplikasi, hemat ruang.
 inGo|تثبيت|Install|Instalar|Installer|Installieren|Instalar|Yükle|Pasang

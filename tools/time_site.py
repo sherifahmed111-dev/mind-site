@@ -19,7 +19,7 @@ for line in rd("strings.txt").splitlines():
 NAMES = json.loads(rd("names.json"))
 OFFER = json.dumps({l: [STR[l]["offerLang"], LANGS[l]] for l in LANGS}, ensure_ascii=False)
 
-js = "(()=>{'use strict';\n" + rd("compat.js") + rd("lib.js") + rd("cities.js") + rd("sky.js") + rd("app.js") + rd("lock.js") + rd("more.js") + rd("play.js") + rd("daily.js") + rd("shell.js") + rd("pages.js") + "})();\n"
+js = "(()=>{'use strict';\n" + rd("compat.js") + rd("life.js") + rd("lib.js") + rd("cities.js") + rd("sky.js") + "const BOOT = () => {\n" + rd("app.js") + rd("lock.js") + rd("more.js") + rd("play.js") + rd("daily.js") + rd("shell.js") + rd("pages.js") + "\n};\n" + rd("nav.js") + "})();\n"
 css = rd("app.css")
 INTL = json.loads(rd("intl.json"))
 VER = hashlib.sha256((js + css + rd("strings.txt") + rd("names.json") + rd("intl.json") + open(os.path.abspath(__file__), encoding="utf-8").read()).encode()).hexdigest()[:10]
@@ -57,7 +57,7 @@ ICON = {
  "all": '<rect x="4" y="4" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="2"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="2"/>',
  "dates": '<path d="M4 12h16M7 8.500L3.500 12 7 15.500M17 8.500l3.500 3.500-3.500 3.500"/>'}
 GCLS = {t: "g" + str(i + 1) for i, (_, ts) in enumerate(GROUPS) for t in ts}
-COLORS = lambda s: '<div class="dots2">' + "".join(f'<button class="clr c-{c}" type="button" data-clr="{c}" aria-pressed="false"><i></i>{s["cl" + cap(c)]}</button>' for c in ("sky", "pink", "lav", "mint", "sun")) + "</div>"
+COLORS = lambda s: '<div class="dots2">' + "".join(f'<button class="clr c-{c}" type="button" data-clr="{c}" aria-pressed="false"><i></i>{s["cl" + cap(c)]}</button>' for c in ("sky", "aqua", "blue", "lav", "pink", "blush", "sun", "orange", "clay", "green", "mint")) + "</div>"
 OG = ["home", "challenge", "relax", "until", "hijri", "break", "timer", "focus", "diary", "sounds", "wheel", "countdown", "meeting"]
 cap = lambda k: k[0].upper() + k[1:]
 pre = lambda L: "/" if L == "ar" else f"/{L}/"
@@ -176,7 +176,7 @@ CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; 
 
 def lang_js(L):
     skip = ("ti", "a1", "a2", "a3", "a4", "a5")
-    return "addEventListener('error',e=>{try{if(!sessionStorage.heal&&/\\/assets\\/t\\//.test(e.filename||(e.target&&(e.target.src||e.target.href))||'')){sessionStorage.heal=1;(self.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):Promise.resolve()).finally(()=>location.reload())}}catch{}},true);\n" + "try{const o=JSON.parse(localStorage.getItem('time.opt')||'{}'),d=document.documentElement.dataset;d.theme=o.theme||'auto';if(performance.navigation&&performance.navigation.type===1)sessionStorage.removeItem('instX');d.inst=/iP(hone|ad|od)|Android|HarmonyOS|OpenHarmony/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches?(sessionStorage.instX?'2':'1'):'';d.color=/^(pink|lav|mint|sun)$/.test(o.color)?o.color:''}catch{}\n" + f"window.STR={json.dumps({a: b for a, b in STR[L].items() if not (a.startswith(skip) and a != 'time' and a != 'timeUp')}, ensure_ascii=False)};window.LANGS={OFFER};window.IW={json.dumps(INTL[L], ensure_ascii=False, separators=(',', ':'))};window.NAMES={json.dumps(NAMES.get(L, {}), ensure_ascii=False)};\n"
+    return "addEventListener('error',e=>{try{if(!sessionStorage.heal&&/\\/assets\\/t\\//.test(e.filename||(e.target&&(e.target.src||e.target.href))||'')){sessionStorage.heal=1;(self.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):Promise.resolve()).finally(()=>location.reload())}}catch{}},true);\n" + "try{const o=JSON.parse(localStorage.getItem('time.opt')||'{}'),d=document.documentElement.dataset;d.theme=o.theme||'auto';if(performance.navigation&&performance.navigation.type===1)sessionStorage.removeItem('instX');d.inst=/iP(hone|ad|od)|Android|HarmonyOS|OpenHarmony/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches?(sessionStorage.instX?'2':'1'):'';d.color=/^(pink|lav|mint|sun|aqua|blue|blush|orange|clay|green)$/.test(o.color)?o.color:''}catch{}\n" + f"window.STR={json.dumps({a: b for a, b in STR[L].items() if not (a.startswith(skip) and a != 'time' and a != 'timeUp')}, ensure_ascii=False)};window.LANGS={OFFER};window.IW={json.dumps(INTL[L], ensure_ascii=False, separators=(',', ':'))};window.NAMES={json.dumps(NAMES.get(L, {}), ensure_ascii=False)};\n"
 
 # tells search engines what the site is called
 SITENAME = f'<script type="application/ld+json">{{"@context":"https://schema.org","@type":"WebSite","name":"Mind","url":"{SITE}/"}}</script>'

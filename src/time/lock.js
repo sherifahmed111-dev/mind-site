@@ -2,9 +2,9 @@
 // track, made on the phone without a network: silence up to the moment, then the alarm. The phone's own player does the waiting.
 const lockKey = document.body.dataset.page, canLock = () => opt['lock_' + lockKey] !== false && !!$('#lock');
 const Track = (() => {
-  const clips = {}, size = {}; let a, base = 0, url = '', want = null, blocked = false, minute;
-  const ready = Promise.all(['s1', 's2', 's3', 's4', 'tick', 'none'].map(async k => { const b = await (await fetch('/assets/t/snd/' + k + '.mp3')).arrayBuffer(); clips[k] = b; size[k] = b.byteLength / 72; })).then(() => { const one = new Uint8Array(clips.none), m = new Uint8Array(72 * 1000); for (let i = 0; i < 1000; i++) m.set(one, i * 72); minute = new Blob([m]); });
-  ready.then(() => want && play(), () => {});
+  const { clips, size } = LIFE.keep.snd = LIFE.keep.snd || { clips: {}, size: {} }, K = LIFE.keep.snd; let a, base = 0, url = '', want = null, blocked = false, minute = K.minute;
+  const ready = K.ready = K.ready || Promise.all(['s1', 's2', 's3', 's4', 'tick', 'none'].map(async k => { const b = await (await fetch('/assets/t/snd/' + k + '.mp3')).arrayBuffer(); clips[k] = b; size[k] = b.byteLength / 72; })).then(() => { const one = new Uint8Array(clips.none), m = new Uint8Array(72 * 1000); for (let i = 0; i < 1000; i++) m.set(one, i * 72); K.minute = new Blob([m]); });
+  ready.then(() => { minute = K.minute; if (want) play(); }, () => { K.ready = null; });
   const silence = n => [...Array(Math.floor(n / 1000)).fill(minute), minute.slice(0, n % 1000 * 72)];
   function state() { const n = $('#lockState'); if (!n) return; const on = !!want; n.hidden = !on; say(n, blocked ? S.lockTap : S.lockOn); }
   function play() {

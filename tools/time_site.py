@@ -73,13 +73,13 @@ def body(k, L):
     h12 = f'<label>{s["clockFmt"]}<select id="oH12"><option value="12">{s["h12"]}</option><option value="24">{s["h24"]}</option></select></label>'
     def opts(a=False, b=False, c=False):
         th = f'<label>{s["theme"]}<select id="oTheme"><option value="auto">{s["thAuto"]}</option><option value="light">{s["thLight"]}</option><option value="dark">{s["thDark"]}</option></select></label>'
-        return f'<section><div class="wrap"><details class="opts"><summary>{s["options"]}</summary><div class="fields">{snd if a else ""}{h12 if b else ""}{th}</div>' + (f'<button class="btn ghost" id="oTest" type="button" style="margin-bottom:12px">{s["test"]}</button>' if a else "") + "</details></div></section>"
+        return f'<section class="fold"><div class="wrap"><details class="opts"><summary>{s["options"]}</summary><div class="fields">{snd if a else ""}{h12 if b else ""}{th}</div>' + (f'<button class="btn ghost" id="oTest" type="button" style="margin-bottom:12px">{s["test"]}</button>' if a else "") + "</details></div></section>"
     pick = lambda i, b, l: f'<label>{l}<input id="{i}" autocomplete="off" placeholder="{s["eg"]}"></label><div class="results" id="{b}" hidden></div>'
     stage = lambda inner, a="": f'<div class="stage" {a}><div class="wrap">{inner}</div>{day}</div>'
     sec = lambda h, inner, a="": f'<section {a}><div class="wrap">' + (f"<h2>{h}</h2>" if h else "") + inner + "</div></section>"
     big = lambda i, v, a="": f'<div class="big"><span class="num" id="{i}" {a}>{v}</span></div>'
     row = lambda *b, a="": f'<div class="row mid" style="margin-top:14px" {a}>{"".join(b)}</div>'
-    backup = sec("", f'<p class="note" style="margin-top:0">{s["backNote"]}</p><div class="row" style="margin-top:10px"><button class="btn ghost" id="bk" type="button">{s["backup"]}</button><button class="btn ghost" id="rs" type="button">{s["restore"]}</button><input class="file" id="rsFile" type="file" accept="application/json,.json"></div>')
+    backup = sec("", f'<details class="opts"><summary>{s["backT"]}</summary><p class="note" style="margin-top:0">{s["backNote"]}</p><div class="row" style="margin:10px 0 12px"><button class="btn ghost" id="bk" type="button">{s["backup"]}</button><button class="btn ghost" id="rs" type="button">{s["restore"]}</button><input class="file" id="rsFile" type="file" accept="application/json,.json"></div></details>', 'class="fold"')
     mixer = f'<div class="mix" id="mix"></div><div class="row"><button class="btn" id="mixGo" type="button">{s["play"]}</button><label>{s["sleepAfter"]}<select id="sleep"><option value="0">{s["never"]}</option>' + "".join(f'<option value="{m}">{mins(m)}</option>' for m in (15, 30, 45, 60, 90)) + f'</select></label></div><p class="note">{s["mixNote"]}</p>'
     addform = lambda l, eg: f'<form id="set" class="addrow"><label>{l}<input id="name" maxlength="80" autocomplete="off" placeholder="{eg}"></label><button class="btn" type="submit">{s["add"]}</button></form>'
     lock = sec("", f'<label class="check"><input id="lock" type="checkbox">{s["lock"]}</label><p class="note" style="margin-top:0">{s["lockNote"]}</p>')
@@ -183,10 +183,14 @@ SITENAME = f'<script type="application/ld+json">{{"@context":"https://schema.org
 
 # Questions and answers shown under a tool (src/time/help.txt). Only in the HTML, never in the script files.
 HELP = [l.split("|") for l in rd("help.txt").splitlines() if l and l[0] != "#"]
+# The closed boxes (options, backup, quick answers) always sit together at the end of the page.
+FOLD = re.compile(r'<section class="fold">.*?</section>', re.S)
+def folds_last(h):
+    f = FOLD.findall(h); return FOLD.sub("", h).replace("</main>", "".join(f) + "</main>")
 def help_box(k, L):
     i = 2 + list(LANGS).index(L); rows = [(r[1], r[i]) for r in HELP if r[0] == k]
     if not rows: return ""
-    return f'<section><div class="wrap text help"><h2>{e(HELP[0][i])}</h2>' + "".join(f"<h3>{e(t)}</h3>" if q == "q" else f"<p>{e(t)}</p>" for q, t in rows) + "</div></section>"
+    return f'<section class="fold"><div class="wrap"><details class="opts help"><summary><h2>{e(HELP[0][i])}</h2></summary>' + "".join(f"<h3>{e(t)}</h3>" if q == "q" else f"<p>{e(t)}</p>" for q, t in rows) + "</details></div></section>"
 
 def page(k, L):
     s, p = STR[L], pre(L); url = lambda l: SITE + pre(l) + SLUG[k]
@@ -211,7 +215,7 @@ def page(k, L):
 {SITENAME if k == "home" else ""}</head><body data-page="{k}">
 <header class="top"><div class="wrap"><div class="bar"><a class="brand" href="{p}"><span>{e(s["brand"])}</span><small>{e(s["slogan"])}</small></a><nav class="dock" aria-label="{es["tools"]}">{dock}</nav><button class="find inst2" id="instTop" type="button" aria-label="{es["install"]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.500M7.500 10.500L12 15l4.500-4.500M4.500 16.500V19a1.500 1.500 0 001.500 1.500h12a1.500 1.500 0 001.500-1.500v-2.500"/></svg></button><button class="find openall" type="button" aria-label="{es["shFind"]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg></button><select id="lang" aria-label="{e(s["language"])}">{"".join(f'<option value="{l}" lang="{l}"{" selected" if l == L else ""}>{n}</option>' for l, n in LANGS.items())}</select></div></div></header>
 <div class="ibar" id="instBar"><img src="/assets/t/icon-192.png" width="38" height="38" alt=""><b>{es["inTitle"]}</b><button class="btn" id="instGo" type="button">{es["inGo"]}</button><button class="x" id="instX" type="button" aria-label="{es["close"]}">×</button></div>
-{body(k, L).replace("</main>", help_box(k, L) + "</main>")}
+{folds_last(body(k, L).replace("</main>", help_box(k, L) + "</main>"))}
 <footer><div class="wrap"><button class="btn ghost" id="install" type="button" hidden>{e(s["install"])}</button><br><a href="{p}about/">{e(s["about"])}</a>{f""" · <a href="{p}support/">♥ {e(s["tabSupport"])}</a>""" if SUPPORT and k != "support" else ""}<div class="langs">{"".join(f'<a href="{pre(l)}{SLUG[k]}" lang="{l}" hreflang="{l}">{n}</a>' for l, n in LANGS.items() if l != L)}</div></div></footer>
 {sheet}
 <script src="/assets/t/v/{VER}/app.js" defer></script>

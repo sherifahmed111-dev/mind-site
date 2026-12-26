@@ -24,50 +24,78 @@ const todayPlan = () => { const p = store.get('plan', null), d = dayKey(Date.now
 const keepData = () => navigator.storage?.persist?.().catch(() => {});
 const xBtn = (name, fn) => { const x = el('button', { className: 'x', type: 'button', textContent: '×', onclick: fn }); x.setAttribute('aria-label', t('remove', name)); return x; };
 
-// ---- sounds: made with the Web Audio API, no files
-const NOISES = ['rain', 'waves', 'wind', 'fire', 'white', 'brown']; const nCap = k => 'n' + k[0].toUpperCase() + k.slice(1);
-function noiseBuffer(c, kind) {
-  const sec = 10, r = c.sampleRate, n = sec * r, fade = r, b = c.createBuffer(1, n, r), out = b.getChannelData(0), src = new Float32Array(n + fade); let last = 0, p0 = 0, p1 = 0, p2 = 0;
-  for (let i = 0; i < src.length; i++) {
-    const w = Math.random() * 2 - 1;
-    if (kind === 'white') src[i] = w * .32;
-    else if (kind === 'pink') { p0 = .99765 * p0 + w * .099046; p1 = .963 * p1 + w * .2965164; p2 = .57 * p2 + w * 1.0526913; src[i] = (p0 + p1 + p2 + w * .1848) * .09; }
-    else { last = (last + .02 * w) / 1.02; src[i] = last * 3.2; }
+const NOISES = ['rain', 'stream', 'waves', 'wind', 'fire', 'night', 'white', 'brown'], KINDS = [...NOISES, 'clock'], nCap = k => 'n' + k[0].toUpperCase() + k.slice(1);
+// ---- sounds of nature, made on the phone from nothing: 30 seconds in stereo that join up with their own start
+const MIXRATE = 24000, LOOP = 30;
+// Runs by itself inside a worker, so the page never stutters. Everything it needs is inside.
+function nature(kind, R, SEC) {
+  const N = R * SEC, L = new Float32Array(N), T = new Float32Array(N), P = Math.PI * 2, rnd = Math.random, sin = Math.sin, exp = Math.exp, X = R * 2;
+  // a smooth wandering line between 0 and 1 that ends where it began
+  const drift = (parts, seed) => { const w = []; for (let i = 0; i < parts.length; i++) w.push([parts[i], rnd() * P, 1 / Math.sqrt(1 + i)]); const s = w.reduce((a, b) => a + b[2], 0); return i => { let v = 0; for (let k = 0; k < w.length; k++) v += w[k][2] * sin(P * w[k][0] * i / N + w[k][1]); return Math.min(1, Math.max(0, .5 + .5 * v / s * 1.35)); }; };
+  // noise with a tail that is laid over its own beginning, so the loop has no seam
+  const seam = f => { const o = new Float32Array(N + X); f(o); for (let i = 0; i < X; i++) { const a = i / X; o[i] = o[i] * Math.sqrt(a) + o[N + i] * Math.sqrt(1 - a); } return o; };
+  const pink = o => { let a = 0, b = 0, c = 0; for (let i = 0; i < o.length; i++) { const w = rnd() * 2 - 1; a = .99765 * a + w * .099046; b = .963 * b + w * .2965164; c = .57 * c + w * 1.0526913; o[i] = (a + b + c + w * .1848) * .09; } };
+  const brown = o => { let a = 0; for (let i = 0; i < o.length; i++) { a = (a + .02 * (rnd() * 2 - 1)) / 1.02; o[i] = a * 3.2; } };
+  const white = o => { for (let i = 0; i < o.length; i++) o[i] = (rnd() * 2 - 1) * .32; };
+  // one filter whose pitch may move: mode 0 low, 1 band, 2 high
+  const filt = (o, mode, f, q) => { let lo = 0, bd = 0; const fix = typeof f === 'number'; let g = Math.tan(Math.PI * Math.min(.45, (fix ? f : f(0)) / R)), k = 1 / q; for (let i = 0; i < o.length; i++) { if (!fix && !(i & 15)) g = Math.tan(Math.PI * Math.min(.45, f(i % N) / R)); const h = (o[i] - lo - (g + k) * bd) / (1 + g * (g + k)), v1 = g * h, b = v1 + bd; bd = b + v1; const v2 = g * b, l = v2 + lo; lo = l + v2; o[i] = mode === 0 ? l : mode === 1 ? b * k : h; } return o; };
+  const both = (make, gain) => { for (const ch of [L, T]) { const o = make(ch === L ? 0 : 1); for (let i = 0; i < N; i++) ch[i] += o[i] * (typeof gain === 'number' ? gain : gain(i, ch === L ? 0 : 1)); } };
+  const bed = (src, mode, f, q) => () => seam(o => { src(o); filt(o, mode, f, q); });
+  // short ringing drops; f1 is where the pitch glides to
+  const ping = (at, f0, f1, tau, amp, pan, rough) => { const n = Math.min(N, Math.floor(tau * 7 * R)), l = amp * Math.cos(pan * Math.PI / 2), r = amp * sin(pan * Math.PI / 2), up = Math.max(8, R * .0007), st = Math.floor(at * R); let ph = 0; for (let i = 0; i < n; i++) { const e = exp(-i / (tau * R)) * (i < up ? i / up : 1); ph += P * (f1 + (f0 - f1) * e) / R; const v = (rough ? sin(ph) * (1 - rough) + (rnd() * 2 - 1) * rough : sin(ph)) * e, j = (st + i) % N; L[j] += v * l; T[j] += v * r; } };
+  const span = (a, b) => a * Math.pow(b / a, rnd()), many = (perSec, f) => { for (let k = 0; k < perSec * SEC; k++) f(rnd() * SEC, k); };
+  if (kind === 'white') both(() => seam(white), .8);
+  else if (kind === 'brown') both(() => seam(brown), 1);
+  else if (kind === 'clock') { for (let k = 0; k < SEC; k++) { const f = k % 2 ? 1650 : 2050, p = .42 + .16 * (k % 2); ping(k + .02, f, f * .97, .011, .5, p); ping(k + .02, f * 2.63, f * 2.6, .005, .26, p); ping(k + .021, 420, 380, .013, .3, .5); ping(k + .02, 5200, 4300, .0014, .22, p, .5); } both(bed(brown, 0, 200, .7), .012); }
+  else if (kind === 'rain') {
+    const a = drift([1, 3, 7]); both(bed(pink, 2, 420, .7), i => 1.05 + .35 * a(i)); both(bed(white, 2, 5200, .7), i => .22 + .16 * a(i)); both(bed(brown, 0, 260, .7), .35);
+    many(150, at => ping(at, span(1500, 7000), span(1200, 5000), span(.0012, .006), .5 * Math.pow(rnd(), 3), rnd(), .25)); many(7, at => ping(at, span(420, 900), span(900, 1700), span(.012, .03), .12 * Math.pow(rnd(), 1.5) + .02, rnd()));
+  } else if (kind === 'stream') {
+    const a = drift([2, 5, 9]); both(bed(pink, 1, i => 520 + 380 * a(i), .8), .8); both(bed(white, 2, 4200, .7), .07);
+    many(85, at => { const f = span(330, 1500); ping(at, f, f * (1.15 + rnd() * .7), span(.008, .034), .34 * Math.pow(rnd(), 2) + .01, rnd()); });
+  } else if (kind === 'waves') {
+    // three breakers, none alike: a slow swell, the fall, then foam running back down the sand
+    const W = [[1.5, 1, .3], [11.2, .72, .75], [20.4, .9, .5]], shape = (i, lag, rise, fall) => { let v = 0; for (const [t0, g] of W) { let d = i / R - t0 - lag; d = ((d % SEC) + SEC) % SEC; const x = d < rise ? Math.pow(d / rise, 2.4) : exp(-(d - rise) / fall); v += g * x; } return v; };
+    const e1 = new Float32Array(N), e2 = new Float32Array(N); for (let i = 0; i < N; i += 32) { const a = shape(i, 0, 3.4, 1.7), b = shape(i, 1.1, 2.7, 2.9); for (let j = i; j < Math.min(N, i + 32); j++) { e1[j] = a; e2[j] = b; } }
+    both(bed(brown, 0, 240, .7), .5); both(c => seam(o => { pink(o); filt(o, 0, i => 260 + 2600 * Math.min(1, e1[i]), .75); }), (i, c) => .25 + 2.1 * e1[(i + (c ? 900 : 0)) % N]);
+    both(bed(white, 2, 2600, .7), (i, c) => .95 * Math.pow(Math.min(1, e2[(i + (c ? 0 : 1400)) % N]), 1.5)); many(60, at => { const v = e2[Math.floor(at * R) % N]; if (v > .15) ping(at, span(1800, 6500), span(1500, 5000), span(.001, .004), .16 * v * rnd(), rnd(), .4); });
+  } else if (kind === 'wind') {
+    const g = drift([1, 2, 5, 8]), h = drift([2, 3, 7, 11]), w = drift([3, 5, 8, 13]); both(c => seam(o => { pink(o); filt(o, 1, i => 190 + 620 * (c ? h(i) : g(i)), .9); }), (i, c) => .5 + 3 * Math.pow(c ? .6 * g(i) + .4 * h(i) : g(i), 1.6));
+    both(c => seam(o => { pink(o); filt(o, 1, i => 640 + 620 * w(i), 7); }), i => 1.8 * Math.pow(Math.max(0, w(i) * g(i)), 1.5)); both(bed(white, 2, 3000, .7), i => .13 * g(i) * g(i)); both(bed(brown, 0, 160, .7), .5);
+  } else if (kind === 'fire') {
+    const f = drift([31, 53, 97, 140, 211]), a = drift([2, 5, 9]); both(bed(brown, 0, 420, .8), i => .3 + .34 * f(i)); both(bed(pink, 1, 820, .6), i => .3 + .5 * a(i) * f(i));
+    let at = 0; while (at < SEC) { at += -Math.log(1 - rnd()) * .3; const n = rnd() < .3 ? 2 + Math.floor(rnd() * 9) : 1; for (let k = 0; k < n; k++) ping(at + rnd() * .16, span(1300, 5200), span(700, 2600), span(.0008, .0045), .75 * Math.pow(rnd(), 2) + .05, .2 + rnd() * .6, .55); }
+    many(.9, t0 => ping(t0, span(500, 900), span(160, 320), span(.008, .02), .3 + rnd() * .4, .3 + rnd() * .4, .35)); many(26, t0 => ping(t0, span(2500, 7000), span(2000, 5000), .0009, .12 * rnd(), rnd(), .6));
+  } else {
+    both(bed(pink, 1, 480, .6), .4); both(bed(brown, 0, 180, .7), .1);
+    // four crickets, each with its own place, pitch and patience
+    for (const [f, every, pulses, amp, pan] of [[4180, .92, 3, .26, .22], [4520, 1.25, 4, .17, .8], [3870, 1.67, 3, .13, .55], [4760, .6, 2, .07, .95]]) { const n = Math.round(SEC / every); for (let k = 0; k < n; k++) { if (rnd() < .06) continue; const t0 = (k + (rnd() - .5) * .08 + .5) * SEC / n, v = amp * (.75 + rnd() * .35); for (let p = 0; p < pulses; p++) { const s0 = Math.floor((t0 + p * .034) * R), len = Math.floor(.024 * R); for (let i = 0; i < len; i++) { const e = sin(Math.PI * i / len), x = sin(P * (f - 90 * i / len) * i / R) * e * e * v, j = (s0 + i) % N; L[j] += x * Math.cos(pan * Math.PI / 2); T[j] += x * sin(pan * Math.PI / 2); } } } }
+    const far = drift([2, 3, 5]); for (let i = 0; i < N; i++) { const x = sin(P * 5150 * i / R) * (.5 + .5 * sin(P * 43 * i / R)) * .012 * far(i); L[i] += x; T[i] += x * .7; }
   }
-  if (kind === 'crackle') { src.fill(0); for (let k = 0; k < sec * 9; k++) { const at = Math.floor(Math.random() * (n - 3000)) + fade, a = .15 + Math.random() ** 3 * .85, len = 60 + Math.random() * 900; for (let i = 0; i < len; i++) src[at + i] += (Math.random() * 2 - 1) * a * Math.exp(-i / len * 5); } }
-  // cross-fade the end into the start, so the loop has no click
-  for (let i = 0; i < n; i++) out[i] = i < fade ? src[i] * Math.sqrt(i / fade) + src[n + i] * Math.sqrt(1 - i / fade) : src[i];
-  return b;
+  // the same loudness for all of them, measured the way a phone speaker plays: without the deepest notes
+  let s = 0, z = 0; const q = P * 350 / R; for (let i = 0; i < N; i++) { const m = (L[i] + T[i]) / 2; z += q * (m - z); s += (m - z) * (m - z); } const want = { clock: .02, fire: .05, night: .034, brown: .04, stream: .075, wind: .055, waves: .05 }[kind] || .065, g = want / Math.sqrt(s / N); for (let i = 0; i < N; i++) { L[i] = Math.tanh(L[i] * g); T[i] = Math.tanh(T[i] * g); }
+  return [L, T];
 }
-// Builds one sound into `master` of context c (the live one, or an offline one that renders to a file).
-function makeNoise(c, k, master) {
-  const g = c.createGain(); g.gain.value = 0; g.connect(master);
-  const loop = (kind, ...chain) => { const s = c.createBufferSource(); s.buffer = noiseBuffer(c, kind); s.loop = true; let n = s; for (const x of chain) { n.connect(x); n = x; } n.connect(g); s.start(); };
-  const filt = (type, f, q = .7) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
-  const lfo = (param, hz, amount) => { const o = c.createOscillator(), a = c.createGain(); o.frequency.value = hz; a.gain.value = amount; o.connect(a).connect(param); o.start(); };
-  const gain = v => { const x = c.createGain(); x.gain.value = v; return x; };
-  if (k === 'white') loop('white'); else if (k === 'brown') loop('brown');
-  else if (k === 'rain') { loop('pink', filt('highpass', 700), gain(1.5)); loop('white', filt('bandpass', 6500, .5), gain(.35)); }
-  else if (k === 'waves') { const a = gain(.55), f = filt('lowpass', 700); lfo(a.gain, .09, .42); lfo(f.frequency, .09, 420); loop('pink', f, a, gain(2.2)); }
-  else if (k === 'wind') { const f = filt('bandpass', 420, 2.2), a = gain(.8); lfo(f.frequency, .07, 190); lfo(f.frequency, .19, 70); lfo(a.gain, .11, .4); loop('pink', f, a, gain(3.4)); }
-  else { loop('brown', filt('lowpass', 420), gain(.8)); loop('crackle', filt('highpass', 900), gain(.9)); }
-  return g;
+const madeNature = LIFE.keep.nature = LIFE.keep.nature || {};
+function natureOf(kind) {
+  return madeNature[kind] = madeNature[kind] || new Promise(done => {
+    const here = () => done(nature(kind, MIXRATE, LOOP));
+    try { const w = new LIFE.Worker(URL.createObjectURL(new Blob([`onmessage=()=>{const r=(${nature})(${JSON.stringify(kind)},${MIXRATE},${LOOP});postMessage(r,[r[0].buffer,r[1].buffer])}`], { type: 'text/javascript' }))); w.onmessage = e => { done(e.data); w.terminate(); }; w.onerror = here; w.postMessage(0); } catch { here(); }
+  });
 }
 const limiter = c => { const l = c.createDynamicsCompressor(); l.threshold.value = -10; l.ratio.value = 16; l.knee.value = 6; l.attack.value = .002; return l; };
-const MIXRATE = 22050, LOOP = 40, SEAM = 8;
-async function renderMix(vol) {
-  const c = new OfflineAudioContext(1, (LOOP + SEAM) * MIXRATE, MIXRATE), m = c.createGain(); m.gain.value = .8; m.connect(limiter(c)).connect(c.destination);
-  for (const k of NOISES) if (vol[k] > 0) makeNoise(c, k, m).gain.value = vol[k] ** 2;
-  const d = (await c.startRendering()).getChannelData(0), n = LOOP * MIXRATE, f = SEAM * MIXRATE, out = new Int16Array(n);
-  for (let i = 0; i < n; i++) { const v = i < f ? d[i] * Math.sqrt(i / f) + d[n + i] * Math.sqrt(1 - i / f) : d[i]; out[i] = Math.max(-1, Math.min(1, v)) * 32767; }
-  return new Blob([out]);
+// The mix as sound data for a file: what plays when the screen is locked.
+async function renderMix(vol, ch) {
+  const n = LOOP * MIXRATE, a = new Float32Array(n * ch), out = new Int16Array(n * ch);
+  for (const k of KINDS) if (vol[k] > 0) { const [l, r] = await natureOf(k), g = vol[k] ** 2 * 1.9; for (let i = 0; i < n; i++) if (ch === 2) { a[2 * i] += l[i] * g; a[2 * i + 1] += r[i] * g; } else a[i] += (l[i] + r[i]) * .5 * g; }
+  for (let i = 0; i < a.length; i++) out[i] = Math.tanh(a[i]) * 32000; return new Blob([out]);
 }
-function wavOf(pcm, secs) {
-  const bytes = Math.floor(secs * MIXRATE) * 2, h = new DataView(new ArrayBuffer(44)), str = (o, x) => [...x].forEach((ch, i) => h.setUint8(o + i, ch.charCodeAt(0)));
-  str(0, 'RIFF'); h.setUint32(4, 36 + bytes, true); str(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true); h.setUint32(24, MIXRATE, true); h.setUint32(28, MIXRATE * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); str(36, 'data'); h.setUint32(40, bytes, true);
+function wavOf(pcm, secs, ch = 1) {
+  const bytes = Math.floor(secs * MIXRATE) * 2 * ch, h = new DataView(new ArrayBuffer(44)), str = (o, x) => [...x].forEach((ch, i) => h.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, 'RIFF'); h.setUint32(4, 36 + bytes, true); str(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, ch, true); h.setUint32(24, MIXRATE, true); h.setUint32(28, MIXRATE * 2 * ch, true); h.setUint16(32, 2 * ch, true); h.setUint16(34, 16, true); str(36, 'data'); h.setUint32(40, bytes, true);
   const full = Math.floor(bytes / pcm.size); return new Blob([h.buffer, ...Array(full).fill(pcm), pcm.slice(0, bytes % pcm.size)], { type: 'audio/wav' });
 }
-function mixer() {
+function mixer(own) {
   const nodes = {}; let master, on = false, file, url = '', job = 0, timer, until = 0;
   const live = v => master?.gain.setTargetAtTime(v, ac.currentTime, .25), locks = () => opt['lock_' + lockKey] !== false;
   const drop = () => { clearTimeout(timer); job++; if (file) file.pause(); };
@@ -75,28 +103,36 @@ function mixer() {
   const settle = () => {
     drop(); if (!on || !locks()) return; const id = job;
     timer = setTimeout(async () => {
-      const v = Object.fromEntries(NOISES.map(k => [k, Math.min(100, Math.max(0, +api.vol[k] || 0)) / 100])); if (!Object.values(v).some(Boolean)) return;
-      let pcm; try { pcm = await renderMix(v); } catch { return; } if (id !== job || !on) return;
-      const secs = until ? Math.max(1, (until - Date.now()) / 1000) : 1800; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(wavOf(pcm, secs));
+      const v = Object.fromEntries(KINDS.map(k => [k, Math.min(100, Math.max(0, +api.vol[k] || 0)) / 100])); if (!Object.values(v).some(Boolean)) return;
+      const secs = until ? Math.max(1, (until - Date.now()) / 1000) : 900, ch = secs > 2760 ? 1 : 2; let pcm; try { pcm = await renderMix(v, ch); } catch { return; } if (id !== job || !on) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(wavOf(pcm, secs, ch));
       file.loop = !until; file.src = url; try { await file.play(); if (id !== job || !on) { file.pause(); return; } live(0); api.locked = true; api.onlock?.(); media(); } catch { /* stays on the live mix */ }
     }, 700);
   };
   const media = () => { const m = navigator.mediaSession; if (!m || Track.playing) return; try { m.metadata = new MediaMetadata({ title: S.tabSounds, artist: 'Mind', artwork: [{ src: '/assets/t/icon-512.png', sizes: '512x512', type: 'image/png' }] }); for (const k of ['pause', 'stop']) m.setActionHandler(k, () => { api.stop(); api.onlock?.(); }); } catch {} };
   const api = {
-    get on() { return on; }, locked: false, vol: { rain: 60, waves: 0, wind: 0, fire: 0, white: 0, brown: 0, ...store.get('mix', {}) },
+    get on() { return on; }, locked: false, vol: own || { rain: 60, stream: 0, waves: 0, wind: 0, fire: 0, night: 0, white: 0, brown: 0, ...store.get('mix', {}) },
     set(k, v) { api.vol[k] = v; store.set('mix', api.vol); if (on) { api.apply(k); live(.8); api.locked = false; settle(); } },
-    apply(k) { const v = Math.min(100, Math.max(0, +api.vol[k] || 0)) / 100; if (v && !nodes[k]) nodes[k] = makeNoise(ac, k, master); nodes[k]?.gain.setTargetAtTime(v * v, ac.currentTime, .15); },
+    apply(k) { const v = Math.min(100, Math.max(0, +api.vol[k] || 0)) / 100; if (v && !nodes[k]) { const g = nodes[k] = ac.createGain(); g.gain.value = 0; g.connect(master); natureOf(k).then(([l, r]) => { const b = ac.createBuffer(2, l.length, MIXRATE), q = ac.createBufferSource(); b.getChannelData(0).set(l); b.getChannelData(1).set(r); q.buffer = b; q.loop = true; q.connect(g); q.start(); }).catch(() => {}); } nodes[k]?.gain.setTargetAtTime(v * v * 1.9, ac.currentTime, .15); },
     until(t) { until = t; if (on) { live(.8); settle(); } },
     start() {
       unlock(); if (!ac) return; if (!master) { master = ac.createGain(); master.gain.value = 0; master.connect(limiter(ac)).connect(ac.destination); }
       // the player is started inside the tap, because phones only allow that; the real file follows
       if (!file) { file = new Audio(); file.onended = () => { if (until) { api.stop(); api.onlock?.(); } }; }
       if (locks()) { file.src = '/assets/t/snd/none.mp3'; file.loop = true; file.play().catch(() => {}); }
-      on = true; NOISES.forEach(api.apply); live(.8); const id = job; setTimeout(() => id === job && settle(), 0);
+      on = true; Object.keys(api.vol).forEach(k => KINDS.includes(k) && api.apply(k)); live(.8); const id = job; setTimeout(() => id === job && settle(), 0);
     },
     settle, stop(slow) { if (!on) return; on = false; api.locked = false; drop(); master.gain.setTargetAtTime(0, ac.currentTime, slow ? 3 : .15); }
   };
   return api;
+}
+// One quiet sound that keeps a running timer company, or none. It starts and stops with the timer.
+function backing() {
+  const sel = $('#bgS'); if (!sel) return () => {}; let m, now = '', until = 0, last = [false, 0]; sel.value = KINDS.includes(opt.bg) ? opt.bg : '';
+  const go = (on, end) => {
+    last = [on, end]; const k = on && KINDS.includes(opt.bg) ? opt.bg : ''; if (k === now && (!k || Math.abs(end - until) < 1500)) return;
+    if (!k) { now = ''; if (m) m.stop(); return; } if (!m) m = mixer({}); if (k !== now) { m.stop(); for (const x of KINDS) { m.vol[x] = 0; m.apply(x); } m.vol[k] = 62; m.start(); } now = k; until = end; m.until(end);
+  };
+  sel.onchange = () => { setOpt('bg', sel.value); unlock(); go(...last); }; addEventListener('lockchange', () => { if (now) { now = ''; m.stop(); go(...last); } }); return go;
 }
 function mixUI(onChange = () => {}) {
   const box = $('#mix'); if (!box) return; const m = mixer(), sl = $('#sleep'); let until = 0;
@@ -110,7 +146,7 @@ function mixUI(onChange = () => {}) {
 
 const MORE = {
   day() {
-    let p = todayPlan(), rang = 0; const arm = () => { const now = Date.now(), f = flow(p.items, p.at, now); Track.arm(f.live < 0 ? [] : p.items.map((i, x) => ({ at: x === f.live ? f.rows[x].due : f.rows[x].e, clip: opt.sound, times: 3, off: !!i.done || x < f.live })).filter(e => !e.off && e.at > now), S.tabDay, () => {}); }, save = () => { store.set('plan', p); arm(); }, hm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+    let p = todayPlan(), rang = 0; const arm = () => { const now = Date.now(), f = flow(p.items, p.at, now); Track.arm(f.live < 0 ? [] : p.items.map((i, x) => ({ at: x === f.live ? f.rows[x].due : f.rows[x].e, clip: alarmOf(), times: 2, off: !!i.done || x < f.live })).filter(e => !e.off && e.at > now), S.tabDay, () => {}); }, save = () => { store.set('plan', p); arm(); }, hm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
     const put = (n, min) => { if (p.items.length > 39) { toast(S.max); return false; } if (!p.items.length) p.at = Math.floor(Date.now() / 60000) * 60000; else if (p.items.every(i => i.done)) p.items.at(-1).done = Math.max(p.items.at(-1).done, Date.now()); p.items.push({ id: Date.now() + Math.random(), n, min }); return true; };
     let key = '';
     function draw() {
@@ -143,7 +179,7 @@ const MORE = {
   },
 
   notes() {
-    let ns = getNotes(), editing = null, seen = Date.now(); const arm = () => Track.arm(ns.filter(n => n.at > Date.now()).map(n => ({ at: n.at, clip: opt.sound, times: 8 })), S.tabNotes, () => {}), save = () => { store.set('notes', ns); arm(); }, box = $('#txt'), at = $('#when'), q = $('#q');
+    let ns = getNotes(), editing = null, seen = Date.now(); const arm = () => Track.arm(ns.filter(n => n.at > Date.now()).map(n => ({ at: n.at, clip: alarmOf(), times: 4 })), S.tabNotes, () => {}), save = () => { store.set('notes', ns); arm(); }, box = $('#txt'), at = $('#when'), q = $('#q');
     const local = ms => dayKey(ms) + 'T' + pad(new Date(ms).getHours()) + ':' + pad(new Date(ms).getMinutes());
     const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0655]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
     const cal = n => { const a = el('a', { href: URL.createObjectURL(new Blob([ics(n.n.replace(/\s+/g, ' ').slice(0, 120), n.at, 15, Date.now(), true)], { type: 'text/calendar' })), download: 'reminder.ics' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };

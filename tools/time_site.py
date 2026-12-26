@@ -19,7 +19,7 @@ for line in rd("strings.txt").splitlines():
 NAMES = json.loads(rd("names.json"))
 OFFER = json.dumps({l: [STR[l]["offerLang"], LANGS[l]] for l in LANGS}, ensure_ascii=False)
 
-js = "(()=>{'use strict';\n" + rd("compat.js") + rd("life.js") + rd("lib.js") + rd("cities.js") + rd("sky.js") + "const BOOT = () => {\n" + rd("app.js") + rd("lock.js") + rd("more.js") + rd("play.js") + rd("daily.js") + rd("shell.js") + rd("pages.js") + "\n};\n" + rd("nav.js") + "})();\n"
+js = "(()=>{'use strict';\n" + rd("compat.js") + rd("life.js") + rd("lib.js") + rd("cities.js") + rd("sky.js") + "const TOYFILE = " + rd("toys.json") + ";\nconst BOOT = () => {\n" + rd("app.js") + rd("lock.js") + rd("more.js") + rd("play.js") + rd("daily.js") + rd("shell.js") + rd("pages.js") + "\n};\n" + rd("nav.js") + "})();\n"
 css = rd("app.css")
 INTL = json.loads(rd("intl.json"))
 VER = hashlib.sha256((js + css + rd("strings.txt") + rd("names.json") + rd("intl.json") + open(os.path.abspath(__file__), encoding="utf-8").read()).encode()).hexdigest()[:10]
@@ -69,7 +69,7 @@ def body(k, L):
     go = f'<button class="btn" id="go" type="button">{s["start"]}</button>'
     reset = f'<button class="btn ghost" id="reset" type="button">{s["reset"]}</button>'
     full = f'<button class="btn ghost" id="full" type="button">{s["full"]}</button>'
-    snd = f'<label>{s["sound"]}<select id="oSound">' + "".join(f'<option value="s{i}">{s[f"s{i}"]}</option>' for i in (1, 2, 3, 4)) + f'</select></label><label>{s["volume"]}<input id="oVol" type="range" min="0" max="100" step="5"></label>'
+    snd = f'<label>{s["sound"]}<select id="oSound">' + "".join(f'<option value="s{i}">{s[f"s{i}"]}</option>' for i in range(1, 9)) + f'<option value="none">{s["sNone"]}</option></select></label><label>{s["volume"]}<input id="oVol" type="range" min="0" max="100" step="5"></label>'
     h12 = f'<label>{s["clockFmt"]}<select id="oH12"><option value="12">{s["h12"]}</option><option value="24">{s["h24"]}</option></select></label>'
     def opts(a=False, b=False, c=False):
         th = f'<label>{s["theme"]}<select id="oTheme"><option value="auto">{s["thAuto"]}</option><option value="light">{s["thLight"]}</option><option value="dark">{s["thDark"]}</option></select></label>'
@@ -83,6 +83,7 @@ def body(k, L):
     mixer = f'<div class="mix" id="mix"></div><div class="row"><button class="btn" id="mixGo" type="button">{s["play"]}</button><label>{s["sleepAfter"]}<select id="sleep"><option value="0">{s["never"]}</option>' + "".join(f'<option value="{m}">{mins(m)}</option>' for m in (15, 30, 45, 60, 90)) + f'</select></label></div><p class="note">{s["mixNote"]}</p>'
     addform = lambda l, eg: f'<form id="set" class="addrow"><label>{l}<input id="name" maxlength="80" autocomplete="off" placeholder="{eg}"></label><button class="btn" type="submit">{s["add"]}</button></form>'
     lock = sec("", f'<div class="lockrow"><label class="check"><input id="lock" type="checkbox">{s["lock"]}</label><button class="why" id="lockWhy" type="button" aria-expanded="false" aria-controls="lockNote" aria-label="{s["why"]}">{"؟" if L == "ar" else "?"}</button></div><p class="note" id="lockNote" style="margin:0 0 8px" hidden>{s["lockNote"]}</p>', 'class="slim"')
+    bgsel = sec("", f'<label>{s["bgS"]}<select id="bgS"><option value="">{s["bgNone"]}</option>' + "".join(f'<option value="{x}">{s["n" + cap(x)]}</option>' for x in ("clock", "rain", "stream", "waves", "wind", "fire", "night", "white", "brown")) + "</select></label>", 'class="slim"')
     lst = '<p id="lockState" role="status" hidden></p>'
     if k == "home":
         chips = "".join(f'<a class="chip" href="{p}timer/#m={m}">{mins(m)}</a>' for m in (3, 5, 10, 25, 45, 60))
@@ -102,7 +103,7 @@ def body(k, L):
     if k == "timer":
         chips = "".join(f'<button class="chip" type="button" data-min="{m}">{mins(m)}</button>' for m in (1, 2, 3, 5, 10, 15, 20, 25, 30, 45, 60, 90))
         nums = "".join(f'<label>{s[n]}<input id="{i}" type="number" inputmode="numeric" min="0" placeholder="0"></label>' for i, n in (("h", "hours"), ("m", "minutes"), ("s", "seconds")))
-        return stage(f'<h1>{s["tabTimer"]}</h1>{big("big", "05:00")}<p id="main" role="status"></p>{row(go, reset, full)}{lst}') + "<main>" + lock + sec(s["length"], f'<div class="chips">{chips}</div><form id="set" novalidate><div class="hms">{nums}</div><label>{s["nameOpt"]}<input id="name" maxlength="40" autocomplete="off"></label><p class="err" id="err" role="alert" hidden></p><div class="row" style="margin-top:12px"><button class="btn" id="start" type="submit">{s["startThis"]}</button><button class="btn ghost" id="add" type="submit">{s["addTimer"]}</button></div></form><ul class="list" id="more"></ul><p class="note">{s["openNote"]}</p>') + sec(s["stopwatch"], f'<div class="row"><span class="num" id="sw" style="font-size:44px;min-width:5em">00:00.0</span><button class="btn" id="sgo" type="button">{s["start"]}</button><button class="btn ghost" id="slap" type="button">{s["reset"]}</button></div><ul class="list" id="laps"></ul>') + opts(a=True) + "</main>"
+        return stage(f'<h1>{s["tabTimer"]}</h1>{big("big", "05:00")}<p id="main" role="status"></p>{row(go, reset, full)}{lst}') + "<main>" + lock + bgsel + sec(s["length"], f'<div class="chips">{chips}</div><form id="set" novalidate><div class="hms">{nums}</div><label>{s["nameOpt"]}<input id="name" maxlength="40" autocomplete="off"></label><p class="err" id="err" role="alert" hidden></p><div class="row" style="margin-top:12px"><button class="btn" id="start" type="submit">{s["startThis"]}</button><button class="btn ghost" id="add" type="submit">{s["addTimer"]}</button></div></form><ul class="list" id="more"></ul><p class="note">{s["openNote"]}</p>') + sec(s["stopwatch"], f'<div class="row"><span class="num" id="sw" style="font-size:44px;min-width:5em">00:00.0</span><button class="btn" id="sgo" type="button">{s["start"]}</button><button class="btn ghost" id="slap" type="button">{s["reset"]}</button></div><ul class="list" id="laps"></ul>') + opts(a=True) + "</main>"
     if k == "focus":
         cf = "".join(f'<label>{s[n]}<input id="c{i}" type="number" inputmode="numeric" min="1" max="180"></label>' for i, n in (("f", "focus"), ("b", "short"), ("l", "long")))
         return stage(f'<h1 id="phase" role="status">{s["focus"]}</h1>{big("big", "25:00")}<p id="task" hidden><b></b> <button class="x" type="button">×</button></p><div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>{row(go, f"""<button class="btn ghost" id="skip" type="button">{s["skip"]}</button>""", full)}{lst}') + "<main>" + lock + sec(s["yourFocus"], f'<div class="stats"><div><b id="today">0</b>{s["mToday"]}</div><div><b id="week">0</b>{s["mWeek"]}</div><div><b id="streak">0</b>{s["dStreak"]}</div></div><div class="bars" id="bars" role="img"></div><p class="note">{s["onDevice"]} <button class="x" style="font-size:14px;text-decoration:underline" id="wipe" type="button">{s["wipe"]}</button></p>') + sec(s["lengths"], f'<div class="hms">{cf}</div>') + sec(s["bg"], mixer) + opts(a=True) + "</main>"
@@ -112,7 +113,7 @@ def body(k, L):
         plans = [("Tabata", 20, 10, 8), ("HIIT", 40, 20, 10), ("30 / 30", 30, 30, 10), ("45 / 15", 45, 15, 12), ("EMOM 10", 60, 0, 10)]
         ch = "".join(f'<button class="chip" type="button" data-plan="{w}-{r}-{n}">{t}</button>' for t, w, r, n in plans)
         f = "".join(f'<label>{s[n]}<input id="c{i}" type="number" inputmode="numeric"></label>' for i, n in (("w", "wSec"), ("r", "rSec"), ("n", "rounds")))
-        return stage(f'<h1 id="phase" role="status">{s["ready"]}</h1>{big("big", "00:10")}<p id="round">&nbsp;</p>{row(go, reset, full)}{lst}') + "<main>" + lock + sec(s["plans"], f'<div class="chips" dir="ltr" style="justify-content:{"flex-end" if L == "ar" else "flex-start"}">{ch}</div>') + sec(s["custom"], f'<div class="hms" style="align-items:end">{f}</div><p id="total" style="margin:0;font-weight:600"></p><p class="note">{s["openNote"]}</p>') + opts(a=True) + "</main>"
+        return stage(f'<h1 id="phase" role="status">{s["ready"]}</h1>{big("big", "00:10")}<p id="round">&nbsp;</p>{row(go, reset, full)}{lst}') + "<main>" + lock + bgsel + sec(s["plans"], f'<div class="chips" dir="ltr" style="justify-content:{"flex-end" if L == "ar" else "flex-start"}">{ch}</div>') + sec(s["custom"], f'<div class="hms" style="align-items:end">{f}</div><p id="total" style="margin:0;font-weight:600"></p><p class="note">{s["openNote"]}</p>') + opts(a=True) + "</main>"
     if k == "world":
         return stage(f'<h1 id="where">&nbsp;</h1>{big("clock", "--:--")}<p id="date">&nbsp;</p>') + "<main>" + sec(s["yourCities"], f'<ul class="list" id="cities"></ul><p id="none" hidden>{s["noCities"]}</p><label style="margin-top:14px">{s["other"]} <b id="shiftText" dir="ltr"></b><input id="shift" type="range" min="-720" max="720" step="15" value="0"></label><button class="btn ghost" id="now" type="button" hidden>{s["backNow"]}</button>') + sec(s["addCity"], pick("find", "hits", s["cityOr"])) + opts(b=True) + sec(s["whyT"], f'<p class="text">{s["why"]}</p>') + "</main>"
     share = f'<button class="btn" id="share" type="button">{s["share"]}</button>'
@@ -262,6 +263,8 @@ def build():
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 /assets/t/v/*
   Cache-Control: public, max-age=31536000, immutable
+/assets/t/snd/toys-*
+  Cache-Control: public, max-age=31536000, immutable
 /sw.js
   Cache-Control: no-cache
 """)
@@ -283,7 +286,7 @@ def build():
     keep = ([VER] + [v for v in old if v != VER])[:4]; out("assets/t/v/versions.json", json.dumps(keep))
     for v in os.listdir(os.path.dirname(hist)):
         if v not in keep and v != "versions.json": shutil.rmtree(os.path.join(os.path.dirname(hist), v))
-    files = [f"/assets/t/v/{VER}/app.css", f"/assets/t/v/{VER}/app.js"] + [f"/assets/t/readex-pro-{x}-wght-normal.woff2" for x in ("arabic", "latin", "latin-ext")] + [f"/assets/t/snd/{x}.mp3" for x in ("s1", "s2", "s3", "s4", "tick", "none")] + ["/assets/t/icon-192.png"]
+    files = [f"/assets/t/v/{VER}/app.css", f"/assets/t/v/{VER}/app.js"] + [f"/assets/t/readex-pro-{x}-wght-normal.woff2" for x in ("arabic", "latin", "latin-ext")] + [f"/assets/t/snd/{q}-{x}.mp3" for q in ("lo", "hi") for x in ("s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "tick", "none")] + [json.loads(rd("toys.json"))["file"], "/assets/t/icon-192.png"]
     # A page already on the phone opens at once and is refreshed in the background, so a tap never waits for the network.
     # Only the time pages are handled. The visitor's own language is saved for offline use.
     out("sw.js", f'''const C='time-{VER}',A={json.dumps(files)},P=new Set({json.dumps(urls)});

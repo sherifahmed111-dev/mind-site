@@ -19,7 +19,7 @@ async function saveCard(file, hour, title, big, sub, foot, [text, link]) {
 }
 function options() {
   const snd = $('#oSound'), vol = $('#oVol'), h = $('#oH12');
-  if (snd) { snd.value = opt.sound; vol.value = opt.vol; snd.onchange = () => { setOpt('sound', snd.value); unlock(); beep(); dispatchEvent(new Event('lockchange')); }; vol.onchange = () => { setOpt('vol', +vol.value); unlock(); beep(); dispatchEvent(new Event('lockchange')); }; $('#oTest').onclick = () => { unlock(); beep(); }; }
+  if (snd) { snd.value = opt.sound === 'none' ? 'none' : alarmOf(); vol.value = opt.vol; snd.onchange = () => { setOpt('sound', snd.value); unlock(); beep(); dispatchEvent(new Event('lockchange')); }; vol.onchange = () => { setOpt('vol', +vol.value); unlock(); beep(); dispatchEvent(new Event('lockchange')); }; $('#oTest').onclick = () => { unlock(); beep(); }; }
   const why = $('#lockWhy'); if (why) why.onclick = () => { const n = $('#lockNote'); n.hidden = !n.hidden; why.setAttribute('aria-expanded', !n.hidden); };
   const lk = $('#lock'); if (lk) { lk.checked = opt['lock_' + lockKey] !== false; lk.onchange = () => { setOpt('lock_' + lockKey, lk.checked); dispatchEvent(new Event('lockchange')); }; }
   const th = $('#oTheme'); if (th) { th.value = opt.theme || 'auto'; th.onchange = () => { setOpt('theme', th.value); document.documentElement.dataset.theme = th.value; }; }
@@ -60,19 +60,22 @@ const PAGES = {
     let ts = store.get('timers', null);
     if (!Array.isArray(ts) || !ts.length) ts = [fresh(300000)];
     const q = Number(new URLSearchParams(location.hash.slice(1)).get('m'));
-    if (q > 0 && q < 1440) { if (!ts[0].end) ts[0] = fresh(q * 60000); else ts.push(fresh(q * 60000)); history.replaceState(null, '', location.pathname); }
-    const auto = q > 0 && q < 1440 && ts.find(o => !o.end && o.dur === q * 60000 && Date.now() - o.id < 5000); if (auto) auto.end = Date.now() + auto.left;
+    if (q > 0 && q < 1440) { const f = { ...fresh(q * 60000), quick: 1 }; if (!ts[0].end) ts[0] = f; else { if (ts.length > 9) ts.pop(); ts.unshift(f); } history.replaceState(null, '', location.pathname); }
+    const auto = q > 0 && q < 1440 && ts[0]; if (auto) auto.end = Date.now() + auto.left;
     const save = () => store.set('timers', ts), left = o => o.end ? o.end - Date.now() : o.left; if (auto) save();
     const label = o => o.rang ? S.stopSound : o.end ? S.pause : o.left < o.dur ? S.resume : S.start;
-    const quiet = () => { if (!ts.some(o => o.rang)) hush(); };
+    const quiet = () => { if (!ts.some(o => o.rang)) hush(); }; let stopped = 0;
+    const over = o => o.rang || (o.end && o.end <= Date.now());
+    // One tap silences everything that rings. A quick timer that has done its job leaves the list if others are waiting.
+    const calmDown = () => { for (const o of ts.filter(over)) { o.rang = false; o.left = o.dur; o.end = 0; if (ts.length > 1 && (o.quick || ts.some(k => k.end))) { ts = ts.filter(k => k !== o); if (!o.quick) ts.push(o); } } stopped = Date.now(); hush(); save(); draw(); arm(); };
     function toggle(o) {
-      unlock();
-      if (o.rang) { o.rang = false; o.left = o.dur; o.end = 0; quiet(); }
-      else if (o.end) { o.left = Math.max(0, left(o)); o.end = 0; }
+      unlock(); if (Date.now() - stopped < 600) return; // the second half of an impatient double tap must not start it again
+      if (o.rang) return calmDown();
+      if (o.end) { o.left = Math.max(0, left(o)); o.end = 0; }
       else if (o.left > 0) o.end = Date.now() + o.left;
       save(); draw(); arm();
     }
-    const arm = () => { const r = ts.filter(o => o.end); if (!r.length && ts.some(o => o.rang)) return; const all = () => r.forEach(o => { if (o.end > Date.now()) { o.left = left(o); o.end = 0; } }); Track.arm([...(ts.some(o => o.rang) ? [{ at: Date.now(), clip: opt.sound, times: RING }] : []), ...r.map(o => ({ at: o.end, clip: opt.sound, times: RING }))], r.map(o => o.name || S.tabTimer).join(' · '), () => { if (ts.some(o => o.rang)) ts.forEach(o => { if (o.rang) { o.rang = false; o.left = o.dur; } }); all(); quiet(); save(); draw(); arm(); }); };
+    const back = backing(); const arm = () => { const r = ts.filter(o => o.end); if (!r.length && ts.some(o => o.rang)) return back(false); const all = () => r.forEach(o => { if (o.end > Date.now()) { o.left = left(o); o.end = 0; } }); Track.arm([...(ts.some(o => o.rang) ? [{ at: Date.now(), clip: alarmOf(), times: RING }] : []), ...r.map(o => ({ at: o.end, clip: alarmOf(), times: RING }))], r.map(o => o.name || S.tabTimer).join(' · '), () => { all(); ts.some(over) ? calmDown() : (save(), draw(), arm()); }); back(ts.some(o => o.end) && !ts.some(o => o.rang), Math.min(...r.map(o => o.end))); };
     addEventListener('lockchange', arm);
     function draw() {
       const m = ts[0], txt = clock(left(m));
@@ -91,7 +94,7 @@ const PAGES = {
       const run = ts.filter(o => o.end || o.rang).sort((a, b) => left(a) - left(b))[0];
       setTitle(run && (run.rang ? S.timeUp : clock(left(run))), S.tabTimer, BASE); wake(!!run);
     }
-    $('#go').onclick = () => toggle(ts[0]);
+    $('#go').onclick = () => toggle(ts[0]); stage.addEventListener('click', e => { if (ts.some(o => o.rang) && !e.target.closest('button')) calmDown(); });
     $('#reset').onclick = () => { const o = ts[0]; o.rang = false; o.end = 0; o.left = o.dur; quiet(); save(); draw(); arm(); };
     const read = () => ['#h', '#m', '#s'].reduce((a, k, i) => a + Math.max(0, Math.floor(+$(k).value || 0)) * [3600, 60, 1][i], 0) * 1000;
     const fail = m => { $('#err').textContent = m || ''; $('#err').hidden = !m; };
@@ -104,7 +107,7 @@ const PAGES = {
     };
     fullscreen(stage, $('#full'));
     document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|BUTTON|A|SUMMARY|SELECT/.test(e.target.tagName)) { e.preventDefault(); toggle(ts[0]); } });
-    ticker(() => { let hit = false; let missed = true; for (const o of ts) if (o.end && o.end <= Date.now()) { if (!rangLocked(o.end)) missed = false; o.end = 0; o.left = 0; o.rang = true; hit = true; } if (hit) { save(); if (!missed) ring(); } draw(); }, 200); arm();
+    ticker(() => { let hit = false; let missed = true; for (const o of ts) if (o.end && o.end <= Date.now()) { if (!rangLocked(o.end)) missed = false; o.end = 0; o.left = 0; o.rang = true; hit = true; } if (hit) { ts.sort((a, b) => !!b.rang - !!a.rang); save(); back(false); if (!missed) ring(); } draw(); }, 200); arm();
     // stopwatch
     let sw = store.get('sw', { start: 0, acc: 0, laps: [] });
     const run = () => sw.acc + (sw.start ? Date.now() - sw.start : 0);
@@ -134,12 +137,13 @@ const PAGES = {
     }
     function draw() {
       const c = clock(left()); skyHour = st.end || st.left < st.dur ? (st.k === 'f' ? dayOf(1 - left() / st.dur) : 21) : null; num($('#big'), c); $('#big').classList.toggle('long', c.length > 5); say($('#phase'), ringing ? t('doneNext', names[st.k]) : names[st.k]);
-      say($('#go'), st.end ? S.pause : st.left < st.dur ? S.resume : S.start);
+      say($('#go'), ringing ? S.stopSound : st.end ? S.pause : st.left < st.dur ? S.resume : S.start);
       [...$('#dots').children].forEach((d, i) => d.classList.toggle('on', i < (st.k === 'l' ? 4 : st.n % 4)));
       setTitle(st.end && c, names[st.k], BASE); wake(!!st.end);
     }
-    $('#go').onclick = () => { unlock(); hush(); ringing = false; if (st.end) { st.left = Math.max(0, left()); st.end = 0; } else st.end = Date.now() + st.left; save(); draw(); arm(); };
-    const arm = () => { if (!st.end && ringing) return; Track.arm(st.end ? [{ at: st.end, clip: opt.sound, times: RING }] : [], names[st.k], () => { if (st.end) { st.left = Math.max(0, left()); st.end = 0; } hush(); ringing = false; save(); draw(); arm(); }); }; addEventListener('lockchange', arm);
+    let stopped = 0; const quiet = () => { hush(); ringing = false; stopped = Date.now(); draw(); arm(); }; $('.stage').addEventListener('click', e => { if (ringing && !e.target.closest('button')) quiet(); });
+    $('#go').onclick = () => { unlock(); if (Date.now() - stopped < 600) return; if (ringing) return quiet(); if (st.end) { st.left = Math.max(0, left()); st.end = 0; } else st.end = Date.now() + st.left; save(); draw(); arm(); };
+    const arm = () => { if (!st.end && ringing) return; Track.arm(st.end ? [{ at: st.end, clip: alarmOf(), times: RING }] : [], names[st.k], () => { if (st.end) { st.left = Math.max(0, left()); st.end = 0; } hush(); ringing = false; save(); draw(); arm(); }); }; addEventListener('lockchange', arm);
     $('#skip').onclick = () => { hush(); ringing = false; phase(st.k === 'f' ? 'b' : 'f'); save(); draw(); arm(); };
     for (const k of 'fbl') { const i = $('#c' + k); i.value = cfg[k]; i.onchange = () => { const v = Math.round(+i.value); if (!(v >= 1 && v <= 180)) { i.value = cfg[k]; return toast(S.bad180); } const same = st.k === k && !st.end && st.left === st.dur; cfg[k] = i.value = v; store.set('focusCfg', cfg); if (same) phase(k); save(); draw(); }; }
     $('#wipe').onclick = () => { if (confirm(S.wipeQ)) { days = {}; store.set('focusDays', days); hist(); } };
@@ -173,7 +177,7 @@ const PAGES = {
       if (as.length > 9) return toast(S.tooMany); unlock();
       as.push({ h, m, name: $('#name').value.trim(), at: nextAt(h, m, Date.now()) }); $('#name').value = ''; save(); rows(); draw(); arm(); $('.stage').scrollIntoView({ block: 'start' });
     };
-    const arm = () => { const r = as.filter(a => a.at); if (ringing) return; Track.arm(r.map(a => ({ at: a.at, clip: opt.sound, times: RING })), S.tabAlarm + ' · ' + r.map(a => a.name || ftime(a.at, HERE)).join(' · '), () => { if (ringing) end(false); }); }; addEventListener('lockchange', arm);
+    const arm = () => { const r = as.filter(a => a.at); if (ringing) return; Track.arm(r.map(a => ({ at: a.at, clip: alarmOf(), times: RING })), S.tabAlarm + ' · ' + r.map(a => a.name || ftime(a.at, HERE)).join(' · '), () => { if (ringing) end(false); }); }; addEventListener('lockchange', arm);
     const end = snooze => { hush(); if (ringing && snooze) ringing.at = Date.now() + 300000; ringing = null; save(); rows(); draw(); arm(); };
     $('#stop').onclick = () => end(false); $('#snooze').onclick = () => end(true);
     const soon = new Date(Date.now() + 36e5); $('#tm').value = pad(soon.getHours()) + ':00';
@@ -193,19 +197,19 @@ const PAGES = {
       skyHour = done ? 21.5 : color[k]; setTitle(end && c, done ? S.finished : S[k], BASE); wake(!!end);
     }
     $('#go').onclick = () => { unlock(); if (done) load(); if (end) { left = Math.max(0, end - Date.now()); end = 0; } else end = Date.now() + left; draw(); arm(); };
-    const arm = () => {
-      if (!end) return Track.stop(); const ev = []; let e = end;
-      for (let k = i; k < steps.length; k++) { if (k > i) e += steps[k][1] * 1000; if (steps[k][1] > 5) for (const s of [3, 2, 1]) if (e - s * 1000 > Date.now()) ev.push({ at: e - s * 1000, clip: 'tick', times: 1 }); ev.push({ at: e, clip: opt.sound, times: k === steps.length - 1 ? 3 : 1 }); }
-      Track.arm(ev, S.tabWorkout, () => { if (end) { left = Math.max(0, end - Date.now()); end = 0; } draw(); arm(); }, () => { if (!end && !done) { end = Date.now() + left; draw(); arm(); } });
+    const back = backing(); const arm = () => {
+      if (!end) { back(false); return Track.stop(); } const ev = []; let e = end;
+      for (let k = i; k < steps.length; k++) { if (k > i) e += steps[k][1] * 1000; if (steps[k][1] > 5) for (const s of [3, 2, 1]) if (e - s * 1000 > Date.now()) ev.push({ at: e - s * 1000, clip: 'tick', times: 1 }); ev.push({ at: e, clip: alarmOf(), times: k === steps.length - 1 ? 2 : 1 }); }
+      back(true, e); Track.arm(ev, S.tabWorkout, () => { if (end) { left = Math.max(0, end - Date.now()); end = 0; } draw(); arm(); }, () => { if (!end && !done) { end = Date.now() + left; draw(); arm(); } });
     }; addEventListener('lockchange', arm);
-    $('#reset').onclick = () => { load(); Track.stop(); };
-    document.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { [cfg.w, cfg.r, cfg.n] = b.dataset.plan.split('-').map(Number); fill(); store.set('workout', cfg); load(); Track.stop(); stage.scrollIntoView({ block: 'start' }); });
+    $('#reset').onclick = () => { load(); hush(); arm(); };
+    document.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { [cfg.w, cfg.r, cfg.n] = b.dataset.plan.split('-').map(Number); fill(); store.set('workout', cfg); load(); hush(); arm(); stage.scrollIntoView({ block: 'start' }); });
     const fill = () => { for (const k of 'wrn') $('#c' + k).value = cfg[k]; };
-    for (const k of 'wrn') $('#c' + k).onchange = e => { const v = Math.round(+e.target.value), min = k === 'r' ? 0 : 1, max = k === 'n' ? 99 : 3600; if (v >= min && v <= max && e.target.value !== '') { cfg[k] = v; store.set('workout', cfg); load(); Track.stop(); } else toast(min + '–' + max); fill(); };
+    for (const k of 'wrn') $('#c' + k).onchange = e => { const v = Math.round(+e.target.value), min = k === 'r' ? 0 : 1, max = k === 'n' ? 99 : 3600; if (v >= min && v <= max && e.target.value !== '') { cfg[k] = v; store.set('workout', cfg); load(); arm(); } else toast(min + '–' + max); fill(); };
     fill(); load(); fullscreen(stage, $('#full'));
     ticker(() => {
       if (!end) return;
-      while (end && end <= Date.now()) { if (++i >= steps.length) { i = steps.length - 1; end = 0; done = true; if (!Track.playing) beep(); buzz([300, 100, 300]); } else { end += steps[i][1] * 1000; beeped = 99; if (end > Date.now()) { if (!Track.playing) beep(); buzz(200); } } }
+      while (end && end <= Date.now()) { if (++i >= steps.length) { i = steps.length - 1; end = 0; done = true; back(false); if (!Track.playing) beep(); buzz([300, 100, 300]); } else { end += steps[i][1] * 1000; beeped = 99; if (end > Date.now()) { if (!Track.playing) beep(); buzz(200); } } }
       const s = Math.ceil((end - Date.now()) / 1000); if (end && s <= 3 && s < beeped) { beeped = s; if (steps[i][1] > 5 && !Track.playing) beep(1); }
       draw();
     }, 100);
@@ -230,7 +234,7 @@ const PAGES = {
   countdown() {
     let cur; const d0 = new Date(); d0.setDate(d0.getDate() + 30); $('#d').value = dayKey(d0);
     $('#make').onsubmit = e => { e.preventDefault(); const ms = inputsToMs($('#d').value, $('#tm').value || '00:00', HERE); if (!Number.isFinite(ms)) return toast(S.pickDate); location.hash = makeLink(ms, $('#n').value.trim()); $('#view').scrollIntoView({ block: 'start' }); };
-    let was = 0; const arm = () => Track.arm(cur && cur.t > Date.now() ? [{ at: cur.t, clip: opt.sound, times: 8 }] : [], cur?.n || S.tabCountdown, () => {});
+    let was = 0; const arm = () => Track.arm(cur && cur.t > Date.now() ? [{ at: cur.t, clip: alarmOf(), times: 4 }] : [], cur?.n || S.tabCountdown, () => {});
     const tick = () => {
       if (!cur) return; const diff = cur.t - Date.now(); if (was > 0 && diff <= 0 && diff > -5000 && !Track.playing) { beep(); buzz([200, 100, 200]); } was = diff; const p = split(Math.abs(diff) + (diff > 0 ? 999 : 0));
       num($('#dd'), String(p.d)); num($('#hh'), pad(p.h)); num($('#mm'), pad(p.m)); num($('#ss'), pad(p.s));
@@ -308,5 +312,6 @@ shell();
 for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, unlock, { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') unlock(); });
 options(); backupUI(); (PAGES[document.body.dataset.page] || MORE[document.body.dataset.page])?.();
+if (/^(home|relax|challenge|break|tasbih|wheel|workout)$/.test(document.body.dataset.page)) loadToys(); else setTimeout(loadToys, 4000);
 paintSky(); setInterval(paintSky, calm ? 1000 : 120); addEventListener('resize', paintSky);
 LIFE.on.push(() => { Track.stop(); hush(); wake(false); });

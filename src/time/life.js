@@ -9,7 +9,7 @@ const LIFE = { ask: null, keep: {}, on: [], ticks: new Set(), waits: new Set(), 
   W.setTimeout = (f, ms, ...a) => { const id = st((...b) => { LIFE.waits.delete(id); f(...b); }, ms, ...a); LIFE.waits.add(id); return id; };
   W.requestAnimationFrame = f => { const id = rf(t => { LIFE.frames.delete(id); f(t); }); LIFE.frames.add(id); return id; };
   const note = (name, list) => { const C = W[name]; if (!C) return; const N = function (...a) { const o = new C(...a); list.push(o); return o; }; N.prototype = C.prototype; W[name] = N; };
-  note('Worker', LIFE.workers); note('Audio', LIFE.players); note('AudioContext', LIFE.acs); note('webkitAudioContext', LIFE.acs);
+  LIFE.Worker = W.Worker; note('Worker', LIFE.workers); note('Audio', LIFE.players); note('AudioContext', LIFE.acs); note('webkitAudioContext', LIFE.acs);
 }
 LIFE.end = () => {
   for (const f of LIFE.on.splice(0)) try { f(); } catch {}

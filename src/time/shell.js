@@ -93,17 +93,17 @@ function heroPlay() {
 Object.assign(MORE, {
   break() {
     const EVERY = [30, 45, 60, 90, 120], WAIT = 3e5, clean = v => v && typeof v === 'object' && Number.isFinite(v.start) && v.start <= Date.now() && EVERY.includes(v.every) ? { done: 0, ...v } : null;
-    let st = clean(store.get('brk', null)), every = EVERY.includes(+store.get('brkEvery', 60)) ? +store.get('brkEvery', 60) : 60, play = 0, box = null, toy = '', rang = st ? breakState(st.start, st.every, Date.now()).k : 0, msg = '', msgT; const main = $('#main'), chips = $('#every');
+    let st = clean(store.get('brk', null)), every = EVERY.includes(+store.get('brkEvery', 60)) ? +store.get('brkEvery', 60) : 60, play = 0, box = null, toy = '', rang = st ? breakState(st.start, st.every, Date.now()).k : 0, msg = '', msgT, again; const main = $('#main'), chips = $('#every');
     const save = () => store.set('brk', st), counts = () => { const v = store.get('brkN', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
     const off = () => { st = null; save(); Track.stop(); hush(); wake(false); draw(); };
     const arm = () => {
-      if (!st) return Track.stop(); const now = Date.now(), ev = []; for (let k = breakState(st.start, st.every, now).k + 1, at; (at = st.start + k * st.every * 60000) <= st.start + BREAKMAX; k++) ev.push({ at, clip: opt.sound, times: 4 });
+      if (!st) return Track.stop(); const now = Date.now(), ev = []; for (let k = breakState(st.start, st.every, now).k + 1, at; (at = st.start + k * st.every * 60000) <= st.start + BREAKMAX; k++) ev.push({ at, clip: alarmOf(), times: 2 });
       Track.arm(ev, S.tabBreak, off, null);
     };
     addEventListener('lockchange', arm);
     const TOY = ['pop', 'glitter', 'strum', 'slime', 'balloon', 'smash', 'spin', 'funny'];
     const useToy = () => { const rest = TOY.filter(k => k !== toy); toy = rest[Math.floor(Math.random() * rest.length)]; $('#toybox').hidden = false; if (!box) box = toys($('#toy'), () => { store.set('popped', (Math.floor(+store.get('popped', 0)) || 0) + 1); }); box.use(toy); $('#toy').setAttribute('aria-label', S['h' + nCap(toy).slice(1)]); };
-    const seen = () => { if (st) { st.done = breakState(st.start, st.every, Date.now()).k; save(); } hush(); };
+    const seen = () => { if (st) { st.done = breakState(st.start, st.every, Date.now()).k; save(); } hush(); clearTimeout(again); arm(); };
     const begin = () => { unlock(); seen(); play = Date.now() + 60000; useToy(); draw(); $('.stage').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); };
     const finish = () => { play = 0; $('#toybox').hidden = true; const c = counts(), k = dayKey(Date.now()); c[k] = (c[k] || 0) + 1; store.set('brkN', Object.fromEntries(Object.entries(c).slice(-60))); msg = S.bkBack; clearTimeout(msgT); msgT = setTimeout(() => { msg = ''; draw(); }, 8000); fx('sheet'); buzz(40); draw(); };
     function draw() {
@@ -119,7 +119,7 @@ Object.assign(MORE, {
     $('#playNow').onclick = begin; $('#other').onclick = useToy; $('#quit').onclick = finish; $('#skip').onclick = () => { seen(); draw(); };
     for (const c of chips.children) c.onclick = () => { every = +c.dataset.every; store.set('brkEvery', every); if (st) { st = { start: Date.now(), every, done: 0 }; rang = 0; save(); arm(); } draw(); };
     ticker(() => {
-      if (st) { const b = breakState(st.start, st.every, Date.now()); if (b.k > rang) { rang = b.k; if (b.since < 65000 && !play) { if (!Track.playing) { beep(); setTimeout(beep, 1500); } buzz([200, 100, 200]); } } }
+      if (st) { const b = breakState(st.start, st.every, Date.now()); if (b.k > rang) { rang = b.k; if (b.since < 65000 && !play) { if (!Track.playing) { beep(); again = setTimeout(beep, PHRASE); } buzz([200, 100, 200]); } } }
       if (play && Date.now() >= play) finish(); else draw();
     }, 250); arm(); draw();
   }

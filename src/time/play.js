@@ -1,55 +1,32 @@
-// ---- toy sounds. Every sound is a small recipe, so they can also be rendered and measured offline: FX.name(ctx, out, time, x)
-const env = (c, out, at, peak, len, attack = .004) => { const g = c.createGain(); g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + attack); g.gain.exponentialRampToValueAtTime(.0001, at + len); g.connect(out); return g; };
-// path: [[seconds, Hz], ...] is the melody line of one voice
-function voice(c, out, at, type, path, peak, len, o = {}) {
-  const s = c.createOscillator(); s.type = type; s.frequency.setValueAtTime(path[0][1], at); for (const [d, f] of path.slice(1)) s.frequency.exponentialRampToValueAtTime(f, at + d);
-  if (o.vib) { const l = c.createOscillator(), a = c.createGain(); l.type = o.vibType || 'sine'; l.frequency.value = o.vib[0]; a.gain.value = o.vib[1]; l.connect(a).connect(s.frequency); l.start(at); l.stop(at + len + .05); }
-  const g = env(c, out, at, peak, len, o.attack);
-  if (o.formants) for (const [f0, f1, q, v] of o.formants) { const b = c.createBiquadFilter(), k = c.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, at); b.frequency.exponentialRampToValueAtTime(f1, at + len); k.gain.value = v; s.connect(b).connect(k).connect(g); } else s.connect(g);
-  s.start(at); s.stop(at + len + .05);
+// ---- toy sounds. They are recordings made by tools/make_toys.py, all in one file; TOYFILE says where each one starts.
+const rand2 = (a, b) => a + Math.random() * (b - a), noteHz = i => 196 * 2 ** (Math.floor(i / 5) + [0, 2, 4, 7, 9][i % 5] / 12);
+const toyBox = LIFE.keep.toys = LIFE.keep.toys || {};
+const loadToys = () => toyBox.p = toyBox.p || fetch(TOYFILE.file).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b, y, n))).then(b => {
+  // the first click in the file shows how much silence this browser's decoder put in front
+  const d = b.getChannelData(0), n = Math.floor(b.sampleRate * .18); let at = 0; for (let i = 0; i < n; i++) if (Math.abs(d[i]) > Math.abs(d[at])) at = i; toyBox.shift = at / b.sampleRate - TOYFILE.mark - .0005; return toyBox.b = b;
+}).catch(() => { toyBox.p = null; });
+const lastTake = {};
+function playToy(c, out, at, name, rate = 1, take = -1) {
+  const all = TOYFILE.at[name]; if (!toyBox.b) return; if (take < 0) { take = Math.floor(Math.random() * all.length); if (all.length > 1 && take === lastTake[name]) take = (take + 1) % all.length; lastTake[name] = take; }
+  const s = c.createBufferSource(), [from, len] = all[take]; s.buffer = toyBox.b; s.playbackRate.value = rate; s.connect(out); s.start(at, from + toyBox.shift, len);
 }
-const noises = new WeakMap();
-function hiss(c, out, at, type, f0, f1, q, peak, len, attack) {
-  let b = noises.get(c); if (!b) { b = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noises.set(c, b); }
-  const s = c.createBufferSource(), f = c.createBiquadFilter(); s.buffer = b; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + len); s.connect(f).connect(env(c, out, at, peak, len, attack)); s.start(at, Math.random() * .9); s.stop(at + len + .05);
-}
-const rand2 = (a, b) => a + Math.random() * (b - a), PENTA = [0, 2, 4, 7, 9], noteHz = i => 196 * 2 ** (Math.floor(i / 5) + PENTA[i % 5] / 12);
+const near = (notes, i) => notes.reduce((b, n, k) => Math.abs(n - i) < Math.abs(notes[b] - i) ? k : b, 0), STR = [1, 4, 7, 10, 13], CHI = [12, 17];
 const FX = {
-  pop(c, o, t, x = Math.random()) { const f = 520 + x * 620; voice(c, o, t, 'sine', [[0, f * 1.7], [.05, f * .35]], .85, .075, { attack: .001 }); hiss(c, o, t, 'bandpass', 2600, 900, 1, .5, .03, .001); },
-  sheet(c, o, t) { [0, 2, 4, 7].forEach((n, i) => FX.string(c, o, t + i * .08, n + 5)); },
-  string(c, o, t, i = 5) { const f = noteHz(i); voice(c, o, t, 'triangle', [[0, f]], .42, 2.1); voice(c, o, t, 'sine', [[0, f * 2.003]], .16, 1.1); voice(c, o, t, 'sine', [[0, f * 3.01]], .07, .4); hiss(c, o, t, 'bandpass', f * 6, f * 4, 2, .1, .02, .001); },
-  squish(c, o, t) { const f = rand2(.8, 1.25); hiss(c, o, t, 'bandpass', 380 * f, 1500 * f, 7, 2.6, .17, .02); hiss(c, o, t + .1, 'bandpass', 1300 * f, 420 * f, 8, 2.4, .16, .02); voice(c, o, t, 'sine', [[0, 130 * f], [.12, 240 * f], [.26, 110 * f]], .4, .28, { vib: [31, 45] }); },
-  boing(c, o, t) { const f = rand2(.85, 1.2); voice(c, o, t, 'triangle', [[0, 150 * f], [.09, 430 * f], [.75, 210 * f]], .75, .8, { vib: [17, 70] }); voice(c, o, t, 'sawtooth', [[0, 300 * f], [.09, 860 * f], [.6, 420 * f]], .08, .6, { vib: [17, 140] }); },
-  puff(c, o, t, x = .5) { hiss(c, o, t, 'bandpass', 700 + 900 * x, 1100 + 1400 * x, 1.4, .5, .2, .06); voice(c, o, t, 'sawtooth', [[0, 500 + 700 * x], [.16, 620 + 1000 * x]], .05, .18, { attack: .04, vib: [40, 60] }); },
-  fly(c, o, t, x = 1) { const n = .7 + x * 1.3; voice(c, o, t, 'sawtooth', [[0, 330], [n * .3, 420], [n, 90]], .8, n, { attack: .02, vib: [27, 60], vibType: 'square', formants: [[900, 500, 1.5, 1.1], [2100, 900, 3, .8]] }); hiss(c, o, t, 'highpass', 2500, 1200, .7, .12, n, .02); },
-  bang(c, o, t) { hiss(c, o, t, 'lowpass', 7000, 300, .7, 1.3, .22, .001); voice(c, o, t, 'sine', [[0, 260], [.14, 48]], .95, .24, { attack: .001 }); [0, 4, 7, 12].forEach((n, i) => voice(c, o, t + .16 + i * .06, 'sine', [[0, 880 * 2 ** (n / 12)]], .2, .4)); },
-  smash(c, o, t) { hiss(c, o, t, 'highpass', 3000, 1800, .8, .9, .3, .001); hiss(c, o, t, 'lowpass', 900, 120, .7, .9, .12, .001); for (let i = 0; i < 26; i++) { const d = Math.random() ** 1.8 * .8, f = rand2(1900, 7200); voice(c, o, t + d, 'sine', [[0, f], [.1, f * .985]], .24 * (1 - d * .8), rand2(.06, .32), { attack: .001 }); } },
-  tick(c, o, t, x = .5) { voice(c, o, t, 'triangle', [[0, 1100 + 900 * x], [.02, 700 + 400 * x]], .3, .03, { attack: .001 }); },
-  inhale(c, o, t) { [0, 7, 12].forEach((n, i) => voice(c, o, t, 'sine', [[0, 174.6 * 2 ** (n / 12)]], .2 - i * .04, 4.4, { attack: 2.6 })); hiss(c, o, t, 'bandpass', 380, 900, .8, .09, 4, 3); },
-  exhale(c, o, t) { [0, 5, 9].forEach((n, i) => voice(c, o, t, 'sine', [[0, 130.8 * 2 ** (n / 12)]], .24 - i * .05, 6.2, { attack: 1 })); hiss(c, o, t, 'bandpass', 900, 260, .8, .1, 5.8, 1); },
-  chime(c, o, t, x = .5) { const f = noteHz(10 + Math.floor(x * 9.99)); voice(c, o, t, 'sine', [[0, f]], .3, 1.1, { attack: .003 }); voice(c, o, t, 'sine', [[0, f * 2.76]], .07, .35, { attack: .002 }); },
-  // the silly ones
-  duck(c, o, t) { for (const [d, k] of [[0, 1], [.2, .92]]) voice(c, o, t + d, 'sawtooth', [[0, 250 * k], [.04, 330 * k], [.15, 215 * k]], 1.1, .17, { attack: .008, formants: [[1150, 850, 5, 1.6], [2500, 2100, 7, 1.1]] }); },
-  toot(c, o, t) { const n = rand2(.45, 1.1), f = rand2(70, 115); voice(c, o, t, 'sawtooth', [[0, f], [n * .4, f * rand2(1.1, 1.7)], [n, f * rand2(.55, 1.5)]], 1.3, n, { attack: .015, vib: [rand2(24, 38), 30], vibType: 'square', formants: [[420, 300, 1.6, 1.5], [1100, 600, 3, .8]] }); },
-  frog(c, o, t) { for (const d of [0, .3]) voice(c, o, t + d, 'square', [[0, 105], [.12, 165], [.24, 135]], 1.2, .25, { attack: .02, vib: [44, 60], vibType: 'square', formants: [[520, 950, 4, 1.6], [1500, 1900, 6, .8]] }); },
-  chicken(c, o, t) { for (const d of [0, .14, .28]) voice(c, o, t + d, 'sawtooth', [[0, 420], [.03, 560], [.09, 380]], 1, .1, { formants: [[1300, 1000, 4, 1.6], [2900, 2600, 6, 1]] }); voice(c, o, t + .46, 'sawtooth', [[0, 480], [.12, 980], [.42, 520]], 1.1, .45, { attack: .02, vib: [28, 30], formants: [[1200, 1500, 3, 1.6], [2900, 3100, 6, 1]] }); },
-  cat(c, o, t) { voice(c, o, t, 'sawtooth', [[0, 480], [.2, 760], [.75, 420]], 1.1, .8, { attack: .06, vib: [6, 14], formants: [[700, 1500, 4, 1.5], [2300, 1000, 5, 1]] }); },
-  cow(c, o, t) { voice(c, o, t, 'sawtooth', [[0, 118], [.35, 158], [1.25, 98]], 1.2, 1.3, { attack: .15, vib: [5, 3], formants: [[300, 620, 3, 1.7], [850, 1150, 5, .9]] }); },
-  laugh(c, o, t) { for (let i = 0; i < 7; i++) { const f = 390 - i * 22 + rand2(-12, 12), at = t + i * .15; hiss(c, o, at, 'bandpass', 1500, 1300, 1.5, .25, .05, .01); voice(c, o, at + .025, 'sawtooth', [[0, f], [.03, f * 1.18], [.11, f * .9]], 1.1, .12, { attack: .012, formants: [[850, 780, 5, 1.7], [1350, 1250, 7, 1.1], [2700, 2600, 8, .5]] }); } },
-  alien(c, o, t) { const f = rand2(.8, 1.3); voice(c, o, t, 'sine', [[0, 500 * f], [.25, 1500 * f], [.5, 420 * f], [.95, 1900 * f]], .6, 1, { attack: .02, vib: [13, 160] }); },
-  trombone(c, o, t) { [[0, 311, .28], [.32, 294, .28], [.64, 277, .28], [.96, 262, 1]].forEach(([d, f, n]) => voice(c, o, t + d, 'sawtooth', [[0, f * .97], [.05, f], [n, f * (n > .5 ? .93 : .99)]], .85, n, { attack: .04, vib: n > .5 ? [6, 9] : [6, 1], formants: [[650, 480, 1.6, 1.3], [1500, 1100, 3, .6]] })); },
-  slide(c, o, t) { voice(c, o, t, 'sine', [[0, 420], [.55, 1900]], .55, .6, { attack: .03, vib: [7, 12] }); voice(c, o, t + .62, 'sine', [[0, 1900], [.6, 300]], .55, .65, { attack: .02, vib: [7, 12] }); },
-  sneeze(c, o, t) { voice(c, o, t, 'sawtooth', [[0, 260], [.4, 520]], .8, .42, { attack: .2, formants: [[750, 900, 5, 1.4], [1300, 1700, 6, .9]] }); hiss(c, o, t + .5, 'bandpass', 3600, 1300, .9, 1.4, .34, .006); voice(c, o, t + .5, 'sawtooth', [[0, 520], [.25, 190]], .7, .28, { formants: [[600, 400, 4, 1.4]] }); },
-  kiss(c, o, t) { hiss(c, o, t, 'bandpass', 1100, 2700, 9, 1.5, .1, .07); voice(c, o, t + .1, 'sine', [[0, 700], [.05, 1900]], .55, .06, { attack: .002 }); }
+  pop: (c, o, t, x = Math.random()) => playToy(c, o, t, 'pop', .82 + x * .5), puff: (c, o, t, x = .5) => playToy(c, o, t, 'puff', .78 + x * .55), fly: (c, o, t, x = 1) => playToy(c, o, t, 'fly', 1.5 - x * .55), tick: (c, o, t, x = .5) => playToy(c, o, t, 'tick', .72 + x * .5),
+  string(c, o, t, i = 5) { const k = near(STR, i); playToy(c, o, t, 'string', noteHz(i) / noteHz(STR[k]), k); },
+  chime(c, o, t, x = .5) { const i = 10 + Math.floor(x * 9.99), k = near(CHI, i); playToy(c, o, t, 'chime', noteHz(i) / noteHz(CHI[k]), k); }
 };
+for (const k of ['sheet', 'inhale', 'exhale']) FX[k] = (c, o, t) => playToy(c, o, t, k);
+for (const k of Object.keys(TOYFILE.at)) FX[k] = FX[k] || ((c, o, t) => playToy(c, o, t, k, rand2(.95, 1.06)));
 const SILLY = [['🦆', 'duck'], ['💨', 'toot'], ['😂', 'laugh'], ['🐸', 'frog'], ['🐔', 'chicken'], ['🐱', 'cat'], ['🎺', 'trombone'], ['🐮', 'cow'], ['🤧', 'sneeze'], ['👽', 'alien'], ['😘', 'kiss'], ['🎢', 'slide']];
-const LOUD = { pop: 3.4, tick: 3.2, puff: 2.6, squish: 2.8, boing: 1.9, bang: 2, fly: 1.4, string: 1.3, alien: 1.4, duck: 1.4, toot: 1.6, kiss: 1.4, chime: 1.2 }; let bus;
+let bus;
 let waiting = 0;
 function fx(name, x) {
   unlock(); if (!ac || opt.vol <= 0) return;
+  if (!toyBox.b) { const t0 = performance.now(); loadToys().then(b => { if (b && performance.now() - t0 < 500) fx(name, x); }); return; }
   // until the phone allows sound, keep one at most: otherwise they all burst out together
   if (ac.state !== 'running') { if (performance.now() - waiting < 1500) return; waiting = performance.now(); } if (!bus) { bus = ac.createGain(); bus.connect(limiter(ac)).connect(ac.destination); }
-  bus.gain.value = opt.vol / 100 * .8; const g = ac.createGain(); g.gain.value = LOUD[name] || 1; g.connect(bus); setTimeout(() => g.disconnect(), 9000); FX[name](ac, g, ac.currentTime + .005, x);
+  bus.gain.value = opt.vol / 100; const g = ac.createGain(); g.connect(bus); setTimeout(() => g.disconnect(), 9000); FX[name](ac, g, ac.currentTime + .005, x);
 }
 
 // ---- toys. Each one: down/move/up get finger positions, draw(dt) paints one frame. All share one canvas of W x H.
@@ -127,7 +104,7 @@ function toys(cv, onPop) {
   T.breathe = (() => {
     let t = 0, on = false, ph = -1, file, url = '', making = false;
     // The breath is also rendered into an audio file ahead of time, because a file goes on playing when the screen locks.
-    const make = async () => { if (url || making) return; making = true; try { const c = new OfflineAudioContext(1, 20.5 * MIXRATE, MIXRATE), g = c.createGain(); g.gain.value = .8; g.connect(limiter(c)).connect(c.destination); for (const s of [0, 10]) { FX.inhale(c, g, s + .005); FX.exhale(c, g, s + 4.005); } const d = (await c.startRendering()).getChannelData(0), out = new Int16Array(10 * MIXRATE); for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, d[10 * MIXRATE + i])) * 32767; url = URL.createObjectURL(wavOf(new Blob([out]), 300)); file = new Audio(url); file.preload = 'auto'; file.loop = true; file.onpause = file.onplaying = tell; file.load(); } catch {} making = false; };
+    const make = async () => { if (url || making) return; making = true; try { if (!await loadToys()) throw 0; const c = new OfflineAudioContext(1, 20.5 * MIXRATE, MIXRATE), g = c.createGain(); g.gain.value = .8; g.connect(limiter(c)).connect(c.destination); for (const s of [0, 10]) { FX.inhale(c, g, s + .005); FX.exhale(c, g, s + 4.005); } const d = (await c.startRendering()).getChannelData(0), out = new Int16Array(10 * MIXRATE); for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, d[10 * MIXRATE + i])) * 32767; url = URL.createObjectURL(wavOf(new Blob([out]), 300)); file = new Audio(url); file.preload = 'auto'; file.loop = true; file.onpause = file.onplaying = tell; file.load(); } catch {} making = false; };
     const locks = () => url && opt.lock_relax !== false, tell = () => { const n = $('#lockState'); n.hidden = !(on && file && !file.paused); say(n, S.lockOn2); }, halt = () => { on = false; file?.pause(); tell(); };
     const start = () => { on = true; t = 0; ph = -1; if (!locks()) return; if (file.currentTime) file.currentTime = 0; file.volume = opt.vol / 100; file.play().then(() => { const m = navigator.mediaSession; if (m) try { m.metadata = new MediaMetadata({ title: S.toyBreathe, artist: 'Mind', artwork: [{ src: '/assets/t/icon-512.png', sizes: '512x512', type: 'image/png' }] }); for (const k of ['pause', 'stop']) m.setActionHandler(k, halt); m.setActionHandler('play', start); } catch {} }, () => {}); };
     addEventListener('lockchange', () => { if (on) { halt(); start(); } });

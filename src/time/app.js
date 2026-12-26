@@ -87,22 +87,20 @@ function ticker(fn, ms) {
 }
 
 let ac, ringT, ringStop = 0;
-function unlock() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch {} }
-const SOUNDS = { s1: ['triangle', [880, 880, 880], .22, .18, 1], s2: ['sine', [1319, 1047], .45, .9, 1.4], s3: ['sine', [523, 659, 784], .28, .4, .7], s4: ['square', [988, 1319, 988, 1319], .14, .12, 1] };
+function unlock() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); if ($('#oSound')) loadAlarm(alarmOf()); } catch {} }
+// The alarm sounds are short recordings (tools/make_sounds.py). An open page plays the full-quality one.
+const ALARMS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'], PHRASE = 3096, bufs = LIFE.keep.bufs = LIFE.keep.bufs || {}; let playing;
+const mute = () => opt.vol <= 0 || opt.sound === 'none';
+const alarmOf = () => ALARMS.includes(opt.sound) ? opt.sound : 's1';
+const loadAlarm = k => bufs[k] = bufs[k] || fetch(`/assets/t/snd/hq-${k}.mp3`).then(r => { if (!r.ok) throw 0; return r; }).catch(() => fetch(`/assets/t/snd/hi-${k}.mp3`)).then(r => r.arrayBuffer()).then(b => new Promise((y, n) => ac.decodeAudioData(b, y, n))).catch(() => { delete bufs[k]; });
+function quiet_() { if (playing) { const p = playing; playing = null; try { p.g.gain.setTargetAtTime(0, ac.currentTime, .03); p.s.stop(ac.currentTime + .25); } catch {} } }
 function beep(count) {
-  if (!ac) return;
-  const [type, notes, gap, len, gain] = SOUNDS[opt.sound] || SOUNDS.s1, v = opt.vol / 100 * .5 * gain;
-  if (v <= 0) return;
-  notes.slice(0, count).forEach((f, i) => {
-    const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + i * gap;
-    o.frequency.value = f; o.type = type;
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .01); g.gain.exponentialRampToValueAtTime(.001, at + len);
-    o.connect(g).connect(ac.destination); o.start(at); o.stop(at + len + .02);
-  });
+  if (count === 1) return fx('tick', .8); if (!ac || mute()) return;
+  loadAlarm(alarmOf()).then(b => { if (!b) return fx('sheet'); quiet_(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = opt.vol / 100; s.connect(g).connect(ac.destination); s.start(); playing = { s, g }; });
 }
 const buzz = p => { if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(p); } catch {} };
-function ring() { if (ringT) return; ringStop = Date.now() + 60000; const go = () => { if (Date.now() > ringStop) return hush(); if (!Track.playing) beep(); buzz([200, 100, 200]); }; go(); ringT = setInterval(go, 1500); }
-function hush() { clearInterval(ringT); ringT = 0; }
+function ring() { if (ringT) return; ringStop = Date.now() + 60000; const go = () => { if (Date.now() > ringStop) return hush(); if (!Track.playing) beep(); buzz([200, 100, 200]); }; go(); ringT = setInterval(go, PHRASE); }
+function hush() { clearInterval(ringT); ringT = 0; quiet_(); }
 
 let lock;
 async function wake(on) {

@@ -63,10 +63,14 @@ wipeQ|تمسح كل سجل المذاكرة من الجهاز ده؟|Delete all 
 lengths|غيّر المدد (بالدقيقة)|Change the lengths (minutes)|Cambiar duraciones (minutos)|Changer les durées (minutes)|Dauer ändern (Minuten)|Mudar durações (minutos)|Süreleri değiştir (dakika)|Ubah durasi (menit)
 bad180|اكتب رقم من 1 لـ180.|Enter a number from 1 to 180.|Escribe un número del 1 al 180.|Entrez un nombre de 1 à 180.|Gib eine Zahl von 1 bis 180 ein.|Digite um número de 1 a 180.|1 ile 180 arasında bir sayı gir.|Isi angka dari 1 sampai 180.
 sound|الصوت|Sound|Sonido|Son|Ton|Som|Ses|Bunyi
-s1|تنبيه|Beep|Pitido|Bip|Piepton|Bipe|Bip|Bip
-s2|جرس|Bell|Campana|Cloche|Glocke|Sino|Çan|Lonceng
-s3|هادي|Soft|Suave|Doux|Sanft|Suave|Yumuşak|Lembut
+s1|ماريمبا|Marimba|Marimba|Marimba|Marimba|Marimba|Marimba|Marimba
+s2|أجراس زجاج|Glass bells|Campanas de cristal|Clochettes de verre|Glasglocken|Sinos de vidro|Cam çanlar|Lonceng kaca
+s3|هادئ|Soft|Suave|Doux|Sanft|Suave|Yumuşak|Lembut
 s4|قوي|Loud|Fuerte|Fort|Laut|Forte|Güçlü|Keras
+s5|فقاعات|Bubbles|Burbujas|Bulles|Blasen|Bolhas|Baloncuklar|Gelembung
+s6|أوتار|Harp|Arpa|Harpe|Harfe|Harpa|Arp|Harpa
+s7|قطرات|Drops|Gotas|Gouttes|Tropfen|Gotas|Damlalar|Tetesan
+s8|شروق|Sunrise|Amanecer|Lever du soleil|Sonnenaufgang|Nascer do sol|Gün doğumu|Matahari terbit
 volume|مستوى الصوت|Volume|Volumen|Volume|Lautstärke|Volume|Ses düzeyi|Volume
 test|جرّب الصوت|Test sound|Probar sonido|Tester le son|Ton testen|Testar som|Sesi dene|Coba bunyi
 options|خيارات|Options|Opciones|Options|Optionen|Opções|Seçenekler|Opsi
@@ -226,8 +230,14 @@ nRain|مطر|Rain|Lluvia|Pluie|Regen|Chuva|Yağmur|Hujan
 nWaves|موج|Waves|Olas|Vagues|Wellen|Ondas|Dalgalar|Ombak
 nWind|رياح|Wind|Viento|Vent|Wind|Vento|Rüzgâr|Angin
 nFire|نار|Fire|Fuego|Feu|Feuer|Fogo|Ateş|Api
+nStream|جدول ماء|Stream|Arroyo|Ruisseau|Bach|Riacho|Dere|Sungai kecil
+nNight|ليل هادئ|Quiet night|Noche tranquila|Nuit calme|Ruhige Nacht|Noite calma|Sakin gece|Malam tenang
 nWhite|ضوضاء بيضا|White noise|Ruido blanco|Bruit blanc|Weißes Rauschen|Ruído branco|Beyaz gürültü|White noise
 nBrown|ضوضاء عميقة|Deep noise|Ruido grave|Bruit grave|Tiefes Rauschen|Ruído grave|Derin gürültü|Noise dalam
+nClock|تكّة ساعة|Ticking clock|Tictac de reloj|Tic-tac d’horloge|Tickende Uhr|Tique-taque|Saat tıkırtısı|Detak jam
+bgS|صوت أثناء العد|Sound while it runs|Sonido durante la cuenta|Son pendant le décompte|Klang beim Laufen|Som durante a contagem|Sayarken çalan ses|Suara saat berjalan
+bgNone|بلا صوت|No sound|Sin sonido|Aucun son|Kein Klang|Sem som|Ses yok|Tanpa suara
+sNone|بلا رنين|Don’t ring|Sin alarma|Ne pas sonner|Nicht klingeln|Não tocar|Çalmasın|Tanpa dering
 play|شغّل|Play|Reproducir|Lire|Abspielen|Tocar|Oynat|Putar
 sleepAfter|وقّف لوحده بعد|Stop after|Parar después de|Arrêter après|Stoppen nach|Parar depois de|Şu süre sonra dur|Berhenti setelah
 never|ماتوقفش|Never|Nunca|Jamais|Nie|Nunca|Hiçbir zaman|Tidak pernah

@@ -150,6 +150,13 @@ def lang_js(L):
 # tells search engines what the site is called
 SITENAME = f'<script type="application/ld+json">{{"@context":"https://schema.org","@type":"WebSite","name":"Mind","url":"{SITE}/"}}</script>'
 
+# Questions and answers shown under a tool (src/time/help.txt). Only in the HTML, never in the script files.
+HELP = [l.split("|") for l in rd("help.txt").splitlines() if l and l[0] != "#"]
+def help_box(k, L):
+    i = 2 + list(LANGS).index(L); rows = [(r[1], r[i]) for r in HELP if r[0] == k]
+    if not rows: return ""
+    return f'<section><div class="wrap text help"><h2>{e(HELP[0][i])}</h2>' + "".join(f"<h3>{e(t)}</h3>" if q == "q" else f"<p>{e(t)}</p>" for q, t in rows) + "</div></section>"
+
 def page(k, L):
     s, p = STR[L], pre(L); url = lambda l: SITE + pre(l) + SLUG[k]
     ti = s["about"] if k == "about" else s["ti" + cap(k)]
@@ -169,7 +176,7 @@ def page(k, L):
 <link rel="stylesheet" href="/assets/t/v/{VER}/app.css"><script src="/assets/t/v/{VER}/lang-{L}.js"></script>
 {SITENAME if k == "home" else ""}</head><body data-page="{k}">
 <header class="top"><div class="wrap"><div class="bar"><a class="brand" href="{p}"><span>{e(s["brand"])}</span><small>{e(s["slogan"])}</small></a><select id="lang" aria-label="{e(s["language"])}">{"".join(f'<option value="{l}" lang="{l}"{" selected" if l == L else ""}>{n}</option>' for l, n in LANGS.items())}</select></div><nav class="tabs" aria-label="{e(s["tools"])}">{tabs}</nav></div></header>
-{body(k, L)}
+{body(k, L).replace("</main>", help_box(k, L) + "</main>")}
 <footer><div class="wrap"><button class="btn ghost" id="install" type="button" hidden>{e(s["install"])}</button><br><a href="{p}about/">{e(s["about"])}</a>{f""" · <a href="{p}support/">♥ {e(s["tabSupport"])}</a>""" if SUPPORT and k != "support" else ""}<div class="langs">{"".join(f'<a href="{pre(l)}{SLUG[k]}" lang="{l}" hreflang="{l}">{n}</a>' for l, n in LANGS.items() if l != L)}</div></div></footer>
 <script src="/assets/t/v/{VER}/app.js" defer></script>
 </body></html>

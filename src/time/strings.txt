@@ -300,7 +300,7 @@ lockNote|ده ممكن يوقف أغاني شغالة من تطبيق تاني. 
 gFun|راحة ولعب|Relax and play|Relajarse y jugar|Détente et jeu|Entspannen und spielen|Relaxar e brincar|Rahatla ve oyna|Santai dan main
 tabTasbih|سبحة|Tasbih|Tasbih|Tasbih|Tasbih|Tasbih|Tesbih|Tasbih
 dTasbih|سبحة بالضغط، بتعد وتحفظ العدد وتهز الموبايل لما تخلص.|Tap to count. Saves your count and vibrates when you finish a round.|Toca para contar. Guarda la cuenta y vibra al terminar la vuelta.|Touchez pour compter. Garde le compte et vibre à la fin du tour.|Zum Zählen tippen. Merkt sich den Stand und vibriert am Rundenende.|Toque para contar. Guarda a contagem e vibra ao fim da volta.|Saymak için dokun. Sayıyı saklar, tur bitince titrer.|Ketuk untuk menghitung. Hitungan tersimpan dan bergetar saat putaran selesai.
-tiTasbih|سبحة إلكترونية بالضغط|Digital tasbih tap counter|Contador tasbih digital|Compteur tasbih numérique|Digitaler Tasbih-Zähler|Contador tasbih digital|Dijital tesbih, dokunmatik zikirmatik|Tasbih digital, penghitung ketuk
+tiTasbih|سبحة إلكترونية بالضغط|Digital tasbih tap counter|Contador tasbih digital|Compteur tasbih numérique|Digitaler Tasbih-Zähler|Contador de tasbih digital|Dijital tesbih, dokunmatik zikirmatik|Tasbih digital, penghitung ketuk
 tapCount|دوس للعد|Tap to count|Toca para contar|Touchez pour compter|Zum Zählen tippen|Toque para contar|Saymak için dokun|Ketuk untuk menghitung
 roundsN|لفات: {x}|Rounds: {x}|Vueltas: {x}|Tours : {x}|Runden: {x}|Voltas: {x}|Tur: {x}|Putaran: {x}
 todayN|النهارده: {x}|Today: {x}|Hoy: {x}|Aujourd’hui : {x}|Heute: {x}|Hoje: {x}|Bugün: {x}|Hari ini: {x}

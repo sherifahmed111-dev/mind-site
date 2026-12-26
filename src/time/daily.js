@@ -89,7 +89,7 @@ Object.assign(MORE, {
     for (const c of chips.children) c.onclick = () => { cur = GAMES.find(g => g.id === c.dataset.g); ranked = false; last = null; begin(); };
     $('#back').onclick = () => { halt(); cur = today; ranked = true; last = null; show(); $('.stage').scrollIntoView({ block: 'start' }); };
     const link = () => document.querySelector('link[rel=canonical]').href + '#d=' + day + '&s=' + best();
-    $('#share').onclick = async () => { const text = t('chMsg', gshow(today, best())); if (navigator.share) { try { await navigator.share({ text, url: link() }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(text + '\n' + link()); toast(S.chCopied); } catch { prompt(S.copyIt, text + ' ' + link()); } };
+    $('#share').onclick = () => { const text = t('chMsg', gshow(today, best())); share(text, link()); };
     $('#img').onclick = () => { const b = best(), n = starsOf(today.low, today.stars, b); saveCard('mind-challenge.png', 20, t('chNo', fnum(chNumber(day))) + ' · ' + gname(today), gshow(today, b), '★'.repeat(n) + '☆'.repeat(3 - n), location.host); };
     show(); ticker(() => { const k = dayKey(Date.now()); if (k !== day && !playing) { day = k; today = gameOf(k); if (ranked) { cur = today; last = null; } all = getChal(); show(); } say($('#next'), t('chNext', clock(toMidnight()))); $('#back').hidden = ranked; }, 1000);
   },

@@ -1,4 +1,4 @@
-// Draws a 1080x1080 picture and downloads it.
+// Draws a 1080x1080 picture, shows it, and offers to send it or keep it.
 async function saveCard(file, hour, title, big, sub, foot) {
   const c = el('canvas', { width: 1080, height: 1080 }), x = c.getContext('2d'), s = ['', ...skyColors(hour)], g = x.createLinearGradient(0, 0, 0, 1080);
   await Promise.all(['م', '1', 'ş'].map(ch => document.fonts.load('600 80px Readex', ch))).catch(() => {});
@@ -10,7 +10,12 @@ async function saveCard(file, hour, title, big, sub, foot) {
   lines.slice(0, 3).forEach((l, i) => x.fillText(l, 540, 210 + i * 100, 960));
   let z = 300; do font(500, z); while (x.measureText(big).width > 960 && (z -= 10) > 60); x.fillText(big, 540, 740);
   font(500, 54); x.fillText(sub, 540, 850, 960); font(400, 40); x.fillText(foot, 540, 950, 960);
-  c.toBlob(b => { const a = el('a', { href: URL.createObjectURL(b), download: file }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(S.imgSaved); });
+  c.toBlob(b => {
+    const url = URL.createObjectURL(b), img = el('img', { src: url, alt: title + ' ' + big, className: 'shpic', width: 1080, height: 1080 }), keep = el('button', { className: 'btn ghost', type: 'button', textContent: S.saveIt, onclick: () => { el('a', { href: url, download: file }).click(); toast(S.imgSaved); } });
+    let pic = null; try { pic = new File([b], file, { type: 'image/png' }); if (!navigator.canShare || !navigator.canShare({ files: [pic] })) pic = null; } catch { pic = null; }
+    const send = pic && el('button', { className: 'btn', type: 'button', textContent: S.shareTo, onclick: async () => { try { await navigator.share({ files: [pic] }); } catch (e) { if (e.name !== 'AbortError' && e.name !== 'InvalidStateError') keep.click(); } } }); if (!pic) keep.className = 'btn';
+    popup(S.saveImg, img, el('div', { className: 'shto' }, ...(send ? [send] : []), keep));
+  });
 }
 function options() {
   const snd = $('#oSound'), vol = $('#oVol'), h = $('#oH12');

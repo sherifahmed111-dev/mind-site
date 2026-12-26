@@ -103,7 +103,10 @@ uS|ثانية|sec|s|s|Sek.|s|sn|detik
 share|ابعت اللينك|Share link|Compartir enlace|Partager le lien|Link teilen|Compartilhar link|Bağlantıyı paylaş|Bagikan tautan
 copied|اتنسخ اللينك|Link copied|Enlace copiado|Lien copié|Link kopiert|Link copiado|Bağlantı kopyalandı|Tautan disalin
 copyIt|انسخ اللينك:|Copy the link:|Copia el enlace:|Copiez le lien :|Link kopieren:|Copie o link:|Bağlantıyı kopyala:|Salin tautan:
-saveImg|احفظه صورة|Save image|Guardar imagen|Enregistrer l’image|Bild speichern|Salvar imagem|Resmi kaydet|Simpan gambar
+saveImg|مشاركة كصورة|Share as image|Compartir como imagen|Partager en image|Als Bild teilen|Compartilhar como imagem|Resim olarak paylaş|Bagikan sebagai gambar
+shareTo|مشاركة|Share|Compartir|Partager|Teilen|Compartilhar|Paylaş|Bagikan
+saveIt|حفظ على الجهاز|Save|Guardar|Enregistrer|Speichern|Salvar|Kaydet|Simpan
+copyLink|نسخ الرسالة والرابط|Copy message and link|Copiar mensaje y enlace|Copier le message et le lien|Nachricht und Link kopieren|Copiar mensagem e link|Mesajı ve bağlantıyı kopyala|Salin pesan dan tautan
 imgSaved|الصورة اتحفظت|Image saved|Imagen guardada|Image enregistrée|Bild gespeichert|Imagem salva|Resim kaydedildi|Gambar tersimpan
 left|فاضل {x}|{x} to go|Faltan {x}|Encore {x}|Noch {x}|Faltam {x}|{x} kaldı|{x} lagi
 passed|فات {x}|{x} ago|Hace {x}|Il y a {x}|Vor {x}|Há {x}|{x} geçti|{x} yang lalu

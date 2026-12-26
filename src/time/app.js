@@ -60,9 +60,20 @@ async function copy(text, msg = S.copied) {
   try { await navigator.clipboard.writeText(text); toast(msg); }
   catch { prompt(S.copyIt, text); }
 }
-async function share(title, url) {
-  if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  copy(url);
+// The phone's own share menu comes first. Browsers without one get the same choice in a window of ours.
+async function share(text, url) {
+  if (navigator.share) { try { await navigator.share({ title: text, text, url }); return; } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; } }
+  const q = encodeURIComponent, all = q(text + '\n' + url), phone = /Android|iP(hone|ad|od)|Mobile/i.test(navigator.userAgent);
+  const to = [['WhatsApp', 'https://wa.me/?text=' + all, '#128c4b'], ...(phone ? [['Messenger', 'fb-messenger://share?link=' + q(url), '#0a6bdb']] : []), ['Telegram', `https://t.me/share/url?url=${q(url)}&text=${q(text)}`, '#1f7fb5'], ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + q(url), '#1762c4'], ['X', `https://twitter.com/intent/tweet?text=${q(text)}&url=${q(url)}`, '#17181c']];
+  const shut = popup(S.shareTo, el('p', { className: 'shtext', dir: 'auto', textContent: text }), el('div', { className: 'shto' }, ...to.map(([n, href, c]) => { const a = el('a', { className: 'btn', href, textContent: n, rel: 'noopener', onclick: () => shut() }); if (href.startsWith('http')) a.target = '_blank'; a.style.background = c; a.style.color = '#fff'; return a; })), el('button', { className: 'btn ghost', type: 'button', textContent: S.copyLink, onclick: () => { shut(); copy(text + '\n' + url, S.chCopied); } }));
+}
+// A small window from the bottom of the screen. It returns the function that closes it.
+function popup(title, ...body) {
+  const old = $('#shWin'); if (old) old.remove(); const from = document.activeElement, x = el('button', { className: 'x', type: 'button', textContent: '×' }), win = el('div', { className: 'sheet', id: 'shWin' }, el('div', { className: 'panel' }, el('div', { className: 'phead' }, el('h2', { textContent: title }), x), ...body));
+  const shut = () => { win.remove(); if (from) from.focus({ preventScroll: true }); }; x.setAttribute('aria-label', S.close); x.style.marginInlineStart = 'auto'; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-label', title);
+  x.onclick = shut; win.onclick = e => { if (e.target === win) shut(); };
+  win.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); return shut(); } if (e.key !== 'Tab') return; const f = [...win.querySelectorAll('a,button')], i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } };
+  document.body.append(win); x.focus({ preventScroll: true }); return shut;
 }
 
 // A worker keeps ticking on time when the tab is in the background.

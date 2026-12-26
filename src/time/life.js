@@ -20,5 +20,5 @@ LIFE.end = () => {
   for (const c of LIFE.acs.splice(0)) if (c.state !== 'closed') c.close().catch(() => {});
   const m = navigator.mediaSession; if (m) try { m.metadata = null; for (const k of ['play', 'pause', 'stop']) m.setActionHandler(k, null); } catch {}
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  document.documentElement.classList.remove('noscroll', 'typing', 'ingame');
+  document.documentElement.classList.remove('noscroll', 'typing', 'ingame', 'ontrip', 'tripin');
 };

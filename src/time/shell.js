@@ -99,6 +99,7 @@ function watch() {
     const ts = store.get('timers', []); if (page !== 'timer' && Array.isArray(ts)) for (const o of ts) if (o && late(o.end)) out.push({ at: o.end, to: 'timer', name: o.name || S.tabTimer + ' ' + clock(o.dur), off: () => { const all = store.get('timers', []), k = all.findIndex(x => x.id === o.id); if (k < 0) return; if (o.quick && all.length > 1) all.splice(k, 1); else Object.assign(all[k], { end: 0, rang: false, left: o.dur }); store.set('timers', all); } });
     const f = store.get('focus', null); if (page !== 'focus' && f && late(f.end) && f.seen !== f.end) out.push({ at: f.end, to: 'focus', name: f.k === 'f' ? S.focus : S.tabFocus, off: () => store.set('focus', { ...f, seen: f.end }) });
     const as = store.get('alarms', []); if (page !== 'alarm' && Array.isArray(as)) for (const a of as) if (a && late(a.at)) out.push({ at: a.at, to: 'alarm', name: (a.name || S.tabAlarm) + ' ' + ftime(a.at, HERE), off: () => store.set('alarms', store.get('alarms', []).map(x => x.at === a.at ? { ...x, at: 0 } : x)) });
+    const d = store.get('tripDay', null), r = d && d.run, k = r && Array.isArray(d.tasks) && d.tasks[r.i], end = k && r.t0 && !r.rang ? r.t0 + k.g * 60000 - (r.ms || 0) : 0; if (page !== 'trip' && late(end)) out.push({ at: end, to: 'journey', name: k.n, off: () => { r.rang = 1; store.set('tripDay', d); } });
     const b = store.get('brk', null); if (page !== 'break' && b && Number.isFinite(b.start) && b.every > 0) { const s = breakState(b.start, b.every, now); if (!s.over && s.k > (b.done || 0) && s.since < 300 * sec && late(now - s.since)) out.push({ at: now - s.since, to: 'break-timer', name: S.tabBreak, brief: 1, text: S.bkNow, off: () => store.set('brk', { ...b, done: s.k }) }); }
     return out;
   };
@@ -112,6 +113,26 @@ function watch() {
   document.addEventListener('click', () => { if (LIFE.keep.bell && LIFE.keep.bell.state !== 'running') bell(); });
   ticker(tick, sec); others('hushed', () => { if (box) hush(); tick(); });
 }
+
+// ---- today's journey. The game is a file of its own that only this page asks for
+const getTrip = () => { const d = store.get('tripDay', null), n = new Date(), day = Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5), ts = d && Array.isArray(d.tasks) ? d.tasks.filter(x => x) : []; return d && d.d === day ? [!!d.round, ts.length > 0, ts.some(x => x.ms), d.pop > 0, !!d.shut] : [false, false, false, false, false]; };
+Object.assign(MORE, {
+  async trip() {
+    const host = $('#trip'), html = document.documentElement; html.classList.add('ontrip'); if (!host.attachShadow) return; let inner = false, mix = null, go = null;
+    const src = document.querySelector('script[src*="/app.js"]').src.replace('app.js', 'trip-' + LANG + '.js');
+    if (!window.TRIP) await new Promise((y, n) => { const s = el('script', { src, onload: y, onerror: n }); document.head.append(s); }).catch(() => {});
+    if (!window.TRIP || !host.isConnected) return; loadToys(); history.scrollRestoration = 'manual';
+    const env = {
+      store, fx, buzz, unlock, beep, wake, sky: (cv, h) => drawSky(cv, h, false), colors: skyColors, days: n => unit(n, 'day'), url: document.querySelector('link[rel=canonical]').href, share: text => share(text, document.querySelector('link[rel=canonical]').href),
+      rain(on) { if (!on) { if (mix) mix.stop(); return; } mix = mix || mixer({ rain: 62 }); mix.start(); },
+      diary(text) { if (!text) return; const map = getDiary(), k = dayKey(Date.now()); if (map[k]) return; map[k] = { t: text, m: 0 }; store.set('diary', map); keepData(); },
+      // a stop fills the screen; the phone's back button returns to the road
+      inside(v) { if (v === inner && v) return; html.classList.toggle('tripin', v); host.classList.toggle('in', v); inner = v; const at = history.state && history.state.trip; try { if (v && !at) { history.replaceState({ ...history.state, y: scrollY }, ''); history.pushState({ trip: 1 }, ''); } else if (!v && at) history.back(); } catch {} }
+    };
+    addEventListener('popstate', () => { const s = history.state; if (inner && !(s && (s.trip || s.sheet)) && go) go(); });
+    const root = host.attachShadow({ mode: 'open' }); go = window.TRIP(root, window.TRIPT, AR, env);
+  }
+});
 
 // ---- a break every hour: rings on time (also with the screen locked), offers one minute with a toy, then sends you back
 Object.assign(MORE, {

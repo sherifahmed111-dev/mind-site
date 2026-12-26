@@ -1,0 +1,125 @@
+# الرحلة اليومية. key|ar|en|es|fr|de|pt|tr|id
+t|خمّنها|Call it|Adivina|À vue de nez|Schätz mal|Adivinha|Tahmin et|Tebak
+close|خروج|Exit|Salir|Quitter|Verlassen|Sair|Çık|Keluar
+think|التوقّع|You said|Dijiste|Ton estimation|Geschätzt|Seu palpite|Tahminin|Tebakanmu
+real|النتيجة|You got|Resultado|Résultat|Ergebnis|Resultado|Sonuç|Hasilnya
+next|التالي|Next one|Siguiente|Suivant|Weiter|Próximo|Sıradaki|Berikutnya
+see|عرض النتيجة|See the result|Ver el resultado|Voir le résultat|Ergebnis ansehen|Ver o resultado|Sonucu gör|Lihat hasil
+lock|هذا توقّعي|That’s my call|Esa es mi apuesta|C’est mon estimation|Dabei bleibe ich|É o meu palpite|Tahminim bu|Itu tebakanku
+off|الفرق|Off by|Diferencia|Écart|Abweichung|Diferença|Fark|Selisih
+g.time.h|عشر ثوانٍ بلا ساعة|Feel ten seconds|Siente diez segundos|Sens passer dix secondes|Zehn Sekunden im Gefühl|Sinta dez segundos|On saniyeyi hisset|Rasakan sepuluh detik
+g.time.p|ضغطة تبدأ العد، وضغطة ثانية لحظة مرور 10 ثوانٍ.|Tap once to start the count. Tap again when you feel 10 seconds have passed.|Toca una vez para empezar. Toca de nuevo cuando sientas que pasaron 10 segundos.|Touche une fois pour lancer. Touche encore quand tu penses que 10 secondes sont passées.|Tippe, um zu starten. Tippe noch mal, wenn deinem Gefühl nach 10 Sekunden um sind.|Toque uma vez para começar. Toque de novo quando achar que passaram 10 segundos.|Başlatmak için dokun. 10 saniye geçtiğini hissedince tekrar dokun.|Ketuk sekali untuk mulai. Ketuk lagi saat kamu rasa 10 detik sudah lewat.
+g.time.u|ثانية|seconds|segundos|secondes|Sekunden|segundos|saniye|detik
+g.time.b|ضغطة للبدء|Tap to start|Toca para empezar|Touche pour lancer|Tippen zum Starten|Toque para começar|Başlamak için dokun|Ketuk untuk mulai
+g.time.hide|العد مستمر، بلا أرقام|Keep counting in your head|Sigue contando mentalmente|Continue de compter dans ta tête|Zähl im Kopf weiter|Continue contando de cabeça|İçinden saymaya devam et|Terus hitung dalam hati
+g.time.stop|ضغطة عند 10|Tap at 10|Toca al llegar a 10|Touche à 10|Bei 10 tippen|Toque no 10|10 olunca dokun|Ketuk di 10
+g.taps.h|كم ضغطة في 5 ثوانٍ؟|How many taps in 5 seconds?|¿Cuántos toques en 5 segundos?|Combien de touches en 5 secondes ?|Wie viele Tipper in 5 Sekunden?|Quantos toques em 5 segundos?|5 saniyede kaç dokunuş?|Berapa ketukan dalam 5 detik?
+g.taps.p|توقّع سرعة الإصبع أولًا.|Predict how fast your finger is.|Calcula lo rápido que es tu dedo.|Devine la vitesse de ton doigt.|Schätz, wie schnell dein Finger ist.|Tente prever a rapidez do seu dedo.|Parmağının hızını tahmin et.|Tebak secepat apa jarimu.
+g.taps.u|ضغطة|taps|toques|touches|Tipper|toques|dokunuş|ketukan
+g.taps.b|بأقصى سرعة!|Tap as fast as you can|¡Lo más rápido que puedas!|Aussi vite que possible !|So schnell du kannst!|O mais rápido que puder!|Olabildiğince hızlı!|Secepat mungkin!
+g.taps.lo|على مهل|Taking it easy|Con calma|Tranquille|Gemütlich|Com calma|Sakin sakin|Santai
+g.taps.hi|صاروخ|Rocket|Cohete|Fusée|Rakete|Foguete|Roket|Roket
+g.dots.h|نظرة سريعة. كم نقطة؟|Look closely. How many dots?|Fíjate bien. ¿Cuántos puntos?|Regarde bien. Combien de points ?|Schau genau hin. Wie viele Punkte?|Olhe bem. Quantos pontos?|Dikkatli bak. Kaç nokta?|Lihat baik-baik. Berapa titik?
+g.dots.p|تظهر النقاط لحظة ثم تختفي، ولا وقت للعد.|They flash up and vanish. There’s no time to count.|Aparecen un instante y se van. No da tiempo a contar.|Ils apparaissent un instant. Pas le temps de compter.|Sie blitzen kurz auf. Zum Zählen bleibt keine Zeit.|Eles aparecem e somem. Não dá tempo de contar.|Bir an görünüp kaybolurlar. Saymaya vakit yok.|Muncul sekejap lalu hilang. Tak sempat dihitung.
+g.dots.u|نقطة|dots|puntos|points|Punkte|pontos|nokta|titik
+g.dots.b|إظهار النقاط|Show me the dots|Mostrar los puntos|Montrer les points|Punkte zeigen|Mostrar os pontos|Noktaları göster|Tampilkan titiknya
+g.dots.ask|كم نقطة ظهرت؟|How many did you see?|¿Cuántos viste?|Combien en as-tu vu ?|Wie viele waren es?|Quantos você viu?|Kaç tane gördün?|Berapa yang kamu lihat?
+g.mem.h|كم صورة من 10 تبقى في الذاكرة؟|How many of 10 pictures will you remember?|¿Cuántas de 10 imágenes recordarás?|Combien d’images sur 10 vas-tu retenir ?|Wie viele von 10 Bildern merkst du dir?|De 10 imagens, quantas você vai lembrar?|10 resimden kaçını hatırlarsın?|Dari 10 gambar, berapa yang kamu ingat?
+g.mem.p|العرض 8 ثوانٍ فقط.|You get 8 seconds to look.|Tienes 8 segundos para mirar.|Tu as 8 secondes pour regarder.|Du hast 8 Sekunden Zeit.|Você tem 8 segundos para olhar.|Bakmak için 8 saniyen var.|Kamu punya 8 detik untuk melihat.
+g.mem.u|صورة|pictures|imágenes|images|Bilder|imagens|resim|gambar
+g.mem.b|إظهار الصور|Show me the pictures|Mostrar las imágenes|Montrer les images|Bilder zeigen|Mostrar as imagens|Resimleri göster|Tampilkan gambarnya
+g.mem.look|تركيز!|Take them in|Míralas bien|Regarde bien|Gut einprägen|Olhe com atenção|İyice bak|Perhatikan
+g.mem.pick|أي الصور ظهرت؟|Which ones did you see?|¿Cuáles viste?|Lesquelles as-tu vues ?|Welche waren dabei?|Quais você viu?|Hangilerini gördün?|Mana yang kamu lihat?
+g.mem.pn|كل اختيار خاطئ ينقص واحدة.|Each wrong pick takes one away.|Cada error resta una.|Chaque erreur en retire une.|Jeder Fehler zieht eins ab.|Cada erro tira uma.|Her yanlış birini götürür.|Tiap salah pilih mengurangi satu.
+g.mem.done|تم|Done|Listo|Terminé|Fertig|Pronto|Tamam|Selesai
+g.mem.lo|ولا واحدة|None|Ninguna|Aucune|Keins|Nenhuma|Hiçbiri|Tidak ada
+g.mem.hi|كلها|All of them|Todas|Toutes|Alle|Todas|Hepsi|Semua
+g.react.h|كم تبلغ سرعة رد الفعل؟|How fast are your reactions?|¿Qué tan rápido reaccionas?|Quelle est ta vitesse de réaction ?|Wie schnell reagierst du?|Qual é a rapidez da sua reação?|Ne kadar hızlı tepki verirsin?|Secepat apa reaksimu?
+g.react.p|من لحظة تغيّر اللون حتى الضغطة. في الثانية 1000 جزء.|From the moment the colour changes until you tap. 1000 make a second.|Desde que cambia el color hasta que tocas. 1000 son un segundo.|Du changement de couleur jusqu’à ta touche. 1000 font une seconde.|Vom Farbwechsel bis zum Tippen. 1000 sind eine Sekunde.|Da mudança de cor até o toque. 1000 são um segundo.|Renk değişince dokunana kadar geçen süre. 1000’i bir saniye.|Dari warna berubah sampai kamu mengetuk. 1000 sama dengan satu detik.
+g.react.u|جزء من الألف|ms|ms|ms|ms|ms|ms|ms
+g.react.b|لنبدأ|Start|Empezar|Commencer|Los|Começar|Başla|Mulai
+g.react.wait|انتظار الأزرق…|Wait for blue|Espera el azul|Attends le bleu|Warte auf Blau|Espere o azul|Maviyi bekle|Tunggu biru
+g.react.now|الآن!|Tap!|¡Toca!|Touche !|Tippen!|Toque!|Dokun!|Ketuk!
+g.react.early|مبكر قليلًا! ضغطة للإعادة|Too early! Tap to retry|¡Muy pronto! Toca para repetir|Trop tôt ! Touche pour réessayer|Zu früh! Tippen und noch mal|Cedo demais! Toque para repetir|Çok erken! Tekrar için dokun|Terlalu cepat! Ketuk untuk ulang
+g.react.left|الباقي {x}|{x} to go|Faltan {x}|Encore {x}|Noch {x}|Faltam {x}|{x} kaldı|Sisa {x}
+g.react.ok|{x}. ضغطة للتالية|{x}. Tap for the next|{x}. Toca para seguir|{x}. Touche pour continuer|{x}. Weiter mit Tippen|{x}. Toque para continuar|{x}. Devam için dokun|{x}. Ketuk untuk lanjut
+g.react.lo|صاروخ|Rocket|Cohete|Fusée|Rakete|Foguete|Roket|Roket
+g.react.hi|هادئ|Relaxed|Con calma|Détendu|Entspannt|Com calma|Sakin|Santai
+say.hit.0|في الهدف!|Right on it!|¡En el blanco!|En plein dans le mille !|Volltreffer!|Na mosca!|Tam isabet!|Tepat sasaran!
+say.hit.1|بالضبط! دقة عالية.|Exactly! Look at that.|¡Exacto! Qué precisión.|Pile ! Quelle précision.|Genau! Stark.|Exato! Que precisão.|Aynen! Harika isabet.|Pas! Akurat sekali.
+say.near.0|قريب جدًا!|So close!|¡Casi, casi!|Tout près !|Ganz knapp!|Quase lá!|Çok yakın!|Dekat sekali!
+say.near.1|فرق بسيط.|Just a small gap.|Por muy poco.|Un tout petit écart.|Nur ein kleiner Unterschied.|Por muito pouco.|Az bir fark.|Selisih tipis.
+say.mid.0|ليس بعيدًا.|Not far off.|No está lejos.|Pas si loin.|Gar nicht weit weg.|Não está longe.|Çok da uzak değil.|Tidak terlalu jauh.
+say.mid.1|في منتصف الطريق.|Half way there.|A medio camino.|À mi-chemin.|Auf halbem Weg.|No meio do caminho.|Yolun yarısı.|Setengah jalan.
+say.far.0|مفاجأة!|Surprise!|¡Sorpresa!|Surprise !|Überraschung!|Surpresa!|Sürpriz!|Kejutan!
+say.far.1|لم يكن هذا متوقّعًا.|Didn’t see that coming.|Eso no se veía venir.|On ne l’avait pas vu venir.|Damit war nicht zu rechnen.|Essa ninguém esperava.|Bu beklenmiyordu.|Tidak terduga.
+stops.0.0|خمّنها|Call it|Adivina|À vue de nez|Schätz mal|Adivinha|Tahmin et|Tebak
+stops.0.1|3 تحديات في دقيقة|3 challenges, one minute|3 retos en un minuto|3 défis en une minute|3 Aufgaben, eine Minute|3 desafios em um minuto|Bir dakikada 3 oyun|3 tantangan, 1 menit
+stops.1.0|خطة اليوم|Today’s plan|Plan de hoy|Plan du jour|Tagesplan|Plano de hoje|Günün planı|Rencana hari ini
+stops.1.1|المهام ووقتها|Tasks and their time|Tareas y su tiempo|Les tâches et leur durée|Aufgaben und ihre Zeit|Tarefas e seu tempo|İşler ve süreleri|Tugas dan waktunya
+stops.2.0|وقت التركيز|Focus|Concentración|Concentration|Fokus|Foco|Odak|Fokus
+stops.2.1|مهمة واحدة بوقتها|One thing, on its time|Una cosa, a su tiempo|Une chose, dans son temps|Eins nach dem anderen|Uma coisa de cada vez|Tek iş, kendi süresi|Satu hal, satu waktu
+stops.3.0|استراحة|Break|Descanso|Pause|Pause|Pausa|Mola|Istirahat
+stops.3.1|فقاعات ودقيقة هدوء|Pop and breathe out|Burbujas y calma|Des bulles et du calme|Blasen und Ruhe|Bolhas e calma|Baloncuk ve sakinlik|Gelembung dan tenang
+stops.4.0|ختام اليوم|Close the day|Cierra el día|Fin de journée|Tagesabschluss|Feche o dia|Günü kapat|Tutup hari
+stops.4.1|مع طابع اليوم|Collect today’s stamp|Con el sello de hoy|Avec le timbre du jour|Mit der Marke des Tages|Com o selo de hoje|Günün puluyla|Dengan prangko hari ini
+hi.0|صباح الخير|Good morning|Buenos días|Bonjour|Guten Morgen|Bom dia|Günaydın|Selamat pagi
+hi.1|رحلة اليوم بانتظارك|Your day is waiting|Tu día te espera|Ta journée t’attend|Dein Tag wartet|Seu dia espera por você|Günün seni bekliyor|Harimu menanti
+hi.2|مساء الخير|Good evening|Buenas noches|Bonsoir|Guten Abend|Boa noite|İyi akşamlar|Selamat malam
+step|المحطة التالية|Next stop|Próxima parada|Prochaine étape|Nächster Halt|Próxima parada|Sıradaki durak|Perhentian berikutnya
+zero|اليوم الأول|Day one|Primer día|Premier jour|Erster Tag|Primeiro dia|İlk gün|Hari pertama
+live|قيد التنفيذ، لنكمل|Running now, carry on|En marcha, sigue|En cours, continue|Läuft gerade, weiter|Em andamento, continue|Şu an sürüyor, devam|Sedang berjalan, lanjut
+all|اكتملت رحلة اليوم!|You did the whole day!|¡Viaje de hoy completo!|Voyage du jour terminé !|Tagesreise geschafft!|Viagem de hoje completa!|Bugünün yolculuğu tamam!|Perjalanan hari ini selesai!
+allP|عرض طابع اليوم|See today’s stamp|Ver el sello de hoy|Voir le timbre du jour|Marke des Tages ansehen|Ver o selo de hoje|Günün pulunu gör|Lihat prangko hari ini
+album|ألبوم الطوابع|Your stamps|Tus sellos|Tes timbres|Deine Marken|Seus selos|Pulların|Prangkomu
+albumP|لكل يوم طابع مختلف. والأول هدية منا.|Every day you close has its own stamp. The first one is on us.|Cada día que cierras tiene su sello. El primero va por nuestra cuenta.|Chaque journée terminée a son timbre. Le premier est offert.|Jeder abgeschlossene Tag hat seine eigene Marke. Die erste schenken wir dir.|Cada dia fechado tem o seu selo. O primeiro é presente nosso.|Kapattığın her günün ayrı bir pulu var. İlki bizden.|Setiap hari yang ditutup punya prangko sendiri. Yang pertama dari kami.
+rres|نتيجة اليوم|Today’s result|Resultado de hoy|Résultat du jour|Heutiges Ergebnis|Resultado de hoje|Bugünün sonucu|Hasil hari ini
+rank.85|أستاذ التوقّعات|Called every shot|Gran ojo para adivinar|Pro de l’estimation|Meisterhaft geschätzt|Craque dos palpites|Tahmin ustası|Jago menebak
+rank.70|عين دقيقة|Sharp eye|Buen ojo|L’œil précis|Gutes Augenmaß|Olho afiado|Keskin göz|Mata jeli
+rank.50|بداية قوية|On your way|Buen comienzo|Beau départ|Guter Anfang|Bom começo|İyi başlangıç|Awal yang bagus
+rank.0|الغد فرصة جديدة|Tomorrow’s yours|Mañana hay otra oportunidad|Demain sera une autre chance|Morgen gibt’s eine neue Runde|Amanhã tem outra chance|Yarın yeni bir şans|Besok ada kesempatan lagi
+fresh|جولة جديدة كل يوم، وهي نفسها للجميع.|The round changes daily and is the same for everyone.|Hay una ronda nueva cada día, igual para todo el mundo.|Une nouvelle partie chaque jour, la même pour tout le monde.|Jeden Tag eine neue Runde, für alle dieselbe.|Uma rodada nova por dia, igual para todo mundo.|Her gün yeni bir tur, herkes için aynı.|Ronde baru setiap hari, sama untuk semua.
+shareR|تحدّي صديق|Challenge a friend|Reta a alguien|Lancer un défi|Freunde herausfordern|Desafiar alguém|Arkadaşına meydan oku|Tantang teman
+again|جولة تدريب|Practice round|Ronda de práctica|Partie d’entraînement|Übungsrunde|Rodada de treino|Alıştırma turu|Ronde latihan
+send|مشاركة|Share|Compartir|Partager|Teilen|Compartilhar|Paylaş|Bagikan
+sh|خمّنها، جولة اليوم\n{m} {s}%\nهل من نتيجة أعلى؟|Call it, today’s round\n{m} {s}%\nCan you beat it?|Adivina, la ronda de hoy\n{m} {s}%\n¿Puedes superarlo?|À vue de nez, partie du jour\n{m} {s} %\nTu fais mieux ?|Schätz mal, die Runde von heute\n{m} {s} %\nSchaffst du mehr?|Adivinha, a rodada de hoje\n{m} {s}%\nConsegue superar?|Tahmin et, bugünün turu\n{m} %{s}\nGeçebilir misin?|Tebak, ronde hari ini\n{m} {s}%\nBisa lebih tinggi?
+prac|تدريب، خارج الحساب|Practice, doesn’t count|Práctica, no cuenta|Entraînement, sans score|Übung, zählt nicht|Treino, não conta|Alıştırma, sayılmaz|Latihan, tidak dihitung
+plan|ما خطة اليوم؟|What’s on today?|¿Qué toca hoy?|Quel est le programme ?|Was steht heute an?|O que tem para hoje?|Bugün ne var?|Apa rencana hari ini?
+planP|مهمة واحدة تكفي، والحد الأقصى 5.|One thing is enough. Five at most.|Con una basta. Cinco como máximo.|Une seule suffit. Cinq au maximum.|Eine reicht. Höchstens fünf.|Uma já basta. No máximo cinco.|Bir tane yeter. En fazla beş.|Satu sudah cukup. Paling banyak lima.
+ph|مثال: إنهاء العرض|e.g. Finish the slides|Ej.: terminar la presentación|Ex. : finir la présentation|z. B. Präsentation fertig machen|Ex.: terminar a apresentação|Örn. sunumu bitirmek|Mis. menyelesaikan presentasi
+mins|كم دقيقة تحتاج؟|How many minutes will it take?|¿Cuántos minutos llevará?|Combien de minutes faudra-t-il ?|Wie viele Minuten dauert das?|Quantos minutos vai levar?|Kaç dakika sürer?|Butuh berapa menit?
+add|إضافة|Add it|Añadir|Ajouter|Hinzufügen|Adicionar|Ekle|Tambah
+goF|لنبدأ|Let’s start|Empecemos|C’est parti|Los geht’s|Vamos começar|Başlayalım|Mulai
+m|دقيقة|min|min|min|Min.|min|dk|mnt
+del|حذف|Delete|Eliminar|Supprimer|Löschen|Excluir|Sil|Hapus
+pick|بأي مهمة نبدأ؟|Where do we start?|¿Por cuál empezamos?|Par quoi commencer ?|Womit fangen wir an?|Por onde começamos?|Hangisinden başlayalım?|Mulai dari mana?
+none|لا توجد مهام بعد. لنضف واحدة أولًا.|Nothing here yet. Add one thing first.|Aún no hay nada. Añade una tarea primero.|Rien pour l’instant. Ajoute d’abord une tâche.|Noch nichts da. Füge zuerst etwas hinzu.|Nada por aqui ainda. Adicione algo primeiro.|Henüz bir şey yok. Önce bir iş ekle.|Belum ada apa-apa. Tambahkan satu dulu.
+toPlan|إضافة مهمة|Add something|Añadir una tarea|Ajouter une tâche|Etwas hinzufügen|Adicionar uma tarefa|İş ekle|Tambah tugas
+left|الوقت الباقي|left|restante|restant|übrig|restante|kaldı|tersisa
+over|وقت إضافي|over|de más|en plus|drüber|a mais|fazladan|lebih
+pause|توقّف|Pause|Pausar|Pause|Pause|Pausar|Duraklat|Jeda
+resume|متابعة|Carry on|Seguir|Reprendre|Weiter|Continuar|Devam|Lanjut
+done|تمت المهمة!|Done!|¡Hecho!|C’est fait !|Geschafft!|Feito!|Bitti!|Selesai!
+did|أحسنت!|Well done!|¡Bien hecho!|Bravo !|Gut gemacht!|Muito bem!|Eline sağlık!|Bagus!
+said|التوقّع {g} دقيقة، والفعلي {r}.|You said {g} minutes. It took {r}.|Dijiste {g} minutos. Fueron {r}.|Tu avais dit {g} minutes. Il en a fallu {r}.|Geschätzt: {g} Minuten. Gebraucht: {r}.|Você disse {g} minutos. Levou {r}.|{g} dakika dedin, {r} sürdü.|Tebakanmu {g} menit. Ternyata {r}.
+brk|استراحة دقيقة|Take a minute off|Un minuto de descanso|Une minute de pause|Eine Minute Pause|Um minuto de pausa|Bir dakika mola|Istirahat semenit
+more|المهمة التالية|On to the next|La siguiente|Tâche suivante|Nächste Aufgabe|Próxima tarefa|Sıradaki iş|Tugas berikutnya
+rain|صوت المطر|Rain sound|Sonido de lluvia|Bruit de pluie|Regen|Som de chuva|Yağmur sesi|Suara hujan
+pop|فقاعات للفرقعة|Pop them all|Explótalas todas|Éclate-les toutes|Lass alle platzen|Estoure todas|Hepsini patlat|Pecahkan semua
+popP|تمرير الإصبع عليها يكفي.|Slide your finger across.|Basta con pasar el dedo.|Il suffit de glisser le doigt.|Einfach mit dem Finger drüber.|É só passar o dedo.|Parmağını kaydırman yeter.|Cukup geser jarimu.
+clean|لم تبقَ واحدة!|Not one left!|¡No queda ninguna!|Plus une seule !|Keine mehr übrig!|Não sobrou nenhuma!|Tek bir tane kalmadı!|Tak tersisa satu pun!
+back|العودة للطريق|Back to the road|Volver al camino|Retour au chemin|Zurück zum Weg|Voltar ao caminho|Yola dön|Kembali ke jalan
+another|لوح جديد|Another sheet|Otra plancha|Une autre feuille|Noch eine Folie|Outra folha|Bir tane daha|Lembar lain
+end|هكذا كان اليوم|That was your day|Así fue tu día|Voilà ta journée|Das war dein Tag|Assim foi o seu dia|Günün böyle geçti|Begitulah harimu
+nothing|يوم هادئ، وله طابعه أيضًا.|A quiet day. That counts too.|Un día tranquilo. También cuenta.|Une journée calme. Ça compte aussi.|Ein ruhiger Tag. Zählt auch.|Um dia tranquilo. Também conta.|Sakin bir gün. O da sayılır.|Hari yang tenang. Itu juga dihitung.
+lineL|سطر عن اليوم (اختياري)|A line about today (optional)|Una línea sobre hoy (opcional)|Une ligne sur ta journée (facultatif)|Eine Zeile über heute (optional)|Uma linha sobre hoje (opcional)|Bugün için bir satır (isteğe bağlı)|Satu baris tentang hari ini (opsional)
+lineP|أجمل ما حدث|The best thing that happened|Lo mejor que pasó|Le meilleur moment|Das Schönste heute|A melhor coisa que aconteceu|Bugünün en güzel anı|Hal terbaik yang terjadi
+lineN|يُحفظ أيضًا في «سطر اليوم».|It is kept in your Diary too.|También se guarda en tu diario.|Elle est aussi gardée dans ton journal.|Sie kommt auch in dein Tagebuch.|Também fica no seu diário.|Günlüğüne de kaydedilir.|Tersimpan juga di buku harianmu.
+shut|ختام اليوم|Close the day|Cerrar el día|Terminer la journée|Tag abschließen|Fechar o dia|Günü kapat|Tutup hari
+stamp|طابع اليوم|Today’s stamp|Sello de hoy|Timbre du jour|Marke des Tages|Selo de hoje|Günün pulu|Prangko hari ini
+keep|{x} في الرحلة|{x} on the road|{x} de viaje|{x} de voyage|{x} unterwegs|{x} de viagem|{x} yolda|{x} di perjalanan
+rest|غياب يوم لا يضيّع مكانك.|Miss a day and your place is kept.|Si faltas un día, conservas tu lugar.|Un jour manqué, et ta place reste gardée.|Ein Tag Pause, und dein Platz bleibt.|Se faltar um dia, seu lugar continua guardado.|Bir gün kaçırsan da yerin durur.|Lewat sehari, tempatmu tetap aman.
+card|صورة للستوري|Picture for your story|Imagen para tu historia|Image pour ta story|Bild für deine Story|Imagem para o story|Hikâyen için resim|Gambar untuk story
+total|المجموع|Total|Total|Total|Gesamt|Total|Toplam|Total
+hold|ضغطة مطوّلة على الصورة لحفظها|Press and hold the picture to save it|Mantén pulsada la imagen para guardarla|Appuie longuement sur l’image pour l’enregistrer|Bild gedrückt halten, um es zu speichern|Segure a imagem para salvar|Kaydetmek için resme basılı tut|Tekan lama gambar untuk menyimpan
+cl|إغلاق|Close|Cerrar|Fermer|Schließen|Fechar|Kapat|Tutup

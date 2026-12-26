@@ -16,21 +16,30 @@ for line in rd("strings.txt").splitlines():
     if line and not line.startswith("#"):
         k, *v = line.split("|"); assert len(v) == len(LANGS), k
         for l, x in zip(LANGS, v): STR[l][k] = x
+TRIP = {l: {} for l in LANGS}
+for line in rd("trip.txt").splitlines():
+    if line and not line.startswith("#"):
+        k, *v = line.split("|"); assert len(v) == len(LANGS), k
+        for l, x in zip(LANGS, v):
+            d, *ks = TRIP[l], *k.split(".")
+            for q in ks[:-1]: d = d.setdefault(q, {})
+            d[ks[-1]] = x.replace("\\n", "\n")
 NAMES = json.loads(rd("names.json"))
 OFFER = json.dumps({l: [STR[l]["offerLang"], LANGS[l]] for l in LANGS}, ensure_ascii=False)
 
 js = "(()=>{'use strict';\n" + rd("compat.js") + rd("life.js") + rd("lib.js") + rd("cities.js") + rd("sky.js") + "const TOYFILE = " + rd("toys.json") + ";\nconst BOOT = () => {\n" + rd("app.js") + rd("lock.js") + rd("more.js") + rd("play.js") + rd("daily.js") + rd("shell.js") + rd("pages.js") + "\n};\n" + rd("nav.js") + "})();\n"
 css = rd("app.css")
 INTL = json.loads(rd("intl.json"))
-VER = hashlib.sha256((js + css + rd("strings.txt") + rd("names.json") + rd("intl.json") + open(os.path.abspath(__file__), encoding="utf-8").read()).encode()).hexdigest()[:10]
-GROUPS = [("gDaily", ["day", "notes", "tasks", "habits", "diary", "tasbih"]), ("gFun", ["challenge", "relax", "sounds", "wheel"]), ("gTimers", ["timer", "focus", "break", "workout", "alarm"]), ("gDates", ["until", "hijri", "calendar", "countdown", "world", "meeting", "age", "dates"])]
-ORDER = ["day", "challenge", "notes", "timer", "relax", "tasbih", "focus", "break", "tasks", "habits", "diary", "sounds", "until", "hijri", "calendar", "countdown", "world", "wheel", "alarm", "workout", "meeting", "age", "dates"]
-SLUG = {"home": "", **{k: k + "/" for k in ORDER}, "world": "world-clock/", "hijri": "hijri-date/", "break": "break-timer/", "until": "days-until/", "about": "about/"}
+VER = hashlib.sha256((js + css + rd("strings.txt") + rd("names.json") + rd("intl.json") + rd("trip.js") + rd("trip.css") + rd("trip.txt") + open(os.path.abspath(__file__), encoding="utf-8").read()).encode()).hexdigest()[:10]
+GROUPS = [("gDaily", ["day", "notes", "tasks", "habits", "diary", "tasbih"]), ("gFun", ["trip", "challenge", "relax", "sounds", "wheel"]), ("gTimers", ["timer", "focus", "break", "workout", "alarm"]), ("gDates", ["until", "hijri", "calendar", "countdown", "world", "meeting", "age", "dates"])]
+ORDER = ["trip", "day", "challenge", "notes", "timer", "relax", "tasbih", "focus", "break", "tasks", "habits", "diary", "sounds", "until", "hijri", "calendar", "countdown", "world", "wheel", "alarm", "workout", "meeting", "age", "dates"]
+SLUG = {"home": "", **{k: k + "/" for k in ORDER}, "world": "world-clock/", "hijri": "hijri-date/", "break": "break-timer/", "until": "days-until/", "trip": "journey/", "about": "about/"}
 # Payment links for the support page. The page and its footer link exist only when at least one is set.
 SUPPORT = {k: os.environ.get("SUPPORT_" + k.upper(), v) for k, v in {"paypal": "", "gumroad": "", "instapay": ""}.items()}
 SUPPORT = {k: v for k, v in SUPPORT.items() if v.startswith("https://")}
 if SUPPORT: SLUG["support"] = "support/"
 ICON = {
+ "trip": '<path d="M7 21c0-4 10-4 10-8.500S7 8.500 7 4.500"/><circle cx="7" cy="3.800" r="1.600"/><circle cx="17" cy="12.500" r="1.600"/><path d="M3 20.500h1.500M19.500 20.500H21"/>',
  "timer": '<path d="M6 3h12M6 21h12M7 3c0 5 10 7 10 18M17 3c0 5-10 7-10 18"/>',
  "focus": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
  "alarm": '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M4 6l3-2.5M20 6l-3-2.5"/>',
@@ -93,8 +102,9 @@ def body(k, L):
         nowbox = f'<h2 id="hello">{s["hiA"]}</h2><ul class="nowlist" id="now">{nrow("day", s["nwPlan"], s["nwPlanT"], " main")}{nrow("challenge", s["tabChallenge"], s["dChallenge"])}</ul><div id="favBox" hidden><p class="note">{s["nwFav"]}</p><div class="chips" id="fav"></div></div>'
         card = lambda t: f'<a class="card c-{t}" data-card="{t}" href="{p}{SLUG[t]}">{svg(t)}<b>{s["tab" + cap(t)]}</b><small>{s["d" + cap(t)]}</small></a>'
         rail = f'<div class="rail" id="rail">{"".join(card(t) for t in ("challenge", "relax", "until", "hijri", "diary", "sounds", "focus", "wheel"))}</div>'
+        tripcard = f'''<a class="tripcard" href="{p}{SLUG["trip"]}"><svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a86"/><stop offset=".55" stop-color="#8b4c7c"/><stop offset="1" stop-color="#d9775c"/></linearGradient><radialGradient id="ts"><stop offset="0" stop-color="#ffdf9e" stop-opacity=".85"/><stop offset=".25" stop-color="#ffc98a" stop-opacity=".35"/><stop offset="1" stop-color="#ffc98a" stop-opacity="0"/></radialGradient><radialGradient id="tb" cx=".35" cy=".28"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="#fff" stop-opacity=".22"/><stop offset=".8" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></radialGradient></defs><path fill="url(#tg)" d="M0 0h400v190H0z"/><circle cx="292" cy="92" r="120" fill="url(#ts)"/><circle cx="292" cy="92" r="17" fill="#ffe7b4"/><path fill="#6d3f72" d="M0 118l46-30 34 20 52-44 48 42 40-24 58 40 44-26 78 34v60H0z"/><path fill="#4a2f63" d="M0 140q70-34 150-8t140-6 110 4v60H0z"/><path fill="#261c46" d="M0 164q90-26 190-8t210-6v40H0z"/><path d="M40 196C70 150 170 176 188 148S96 124 150 108s90 2 142-14" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="15" stroke-linecap="round"/><path d="M40 196C70 150 170 176 188 148S96 124 150 108s90 2 142-14" fill="none" stroke="#fff" stroke-width="2.200" stroke-dasharray="1 8" stroke-linecap="round"/><g fill="url(#tb)" stroke="#fff" stroke-opacity=".75" stroke-width="1.200"><circle cx="62" cy="172" r="15"/><circle cx="172" cy="158" r="12"/><circle cx="136" cy="116" r="10"/><circle cx="216" cy="104" r="8"/></g><g class="tpals"><circle cx="50" cy="132" r="17" fill="#ffc978"/><circle cx="74" cy="132" r="17" fill="#8fd3ff" fill-opacity=".92"/><g fill="#12203a"><circle cx="44" cy="129" r="2.300"/><circle cx="54" cy="129" r="2.300"/><circle cx="70" cy="129" r="2.300"/><circle cx="80" cy="129" r="2.300"/></g><path d="M44 136q5 5 10 0M70 136q5 5 10 0" fill="none" stroke="#12203a" stroke-width="2" stroke-linecap="round"/></g></svg><span class="tpad"><b>{s["tabTrip"]}</b><small>{s["dTrip"]}</small><span class="trow"><span class="btn">{s["trGo"]}</span><i class="tdots" data-live="tripdots" aria-hidden="true">{"<u></u>" * 5}</i></span></span></a>'''
         bubbles = "".join(f'<button class="fb fb{i}" type="button" tabindex="-1" aria-hidden="true"></button>' for i in range(1, 7))
-        return stage(f'<h1>{s["slogan"]}</h1>{big("clock", "--:--")}<p id="date">&nbsp;</p>' + ('<p id="hjLine">&nbsp;</p>' if L == "ar" else "") + f'<p id="where">&nbsp;</p>{bubbles}').replace('class="stage"', 'class="stage hero"') + "<main>" + sec("", nowbox).replace('<section >', '<section class="nowsec">') + sec(s["stTry"], rail) + "".join(sec(s[g], f'<ul class="tiles">{"".join(tile(t) for t in ts)}</ul>') for g, ts in GROUPS) + sec(s["startTimer"], f'<div class="chips">{chips}</div>') + sec(s["clr"], COLORS(s)) + opts(b=True) + backup + "</main>"
+        return stage(f'<h1>{s["slogan"]}</h1>{big("clock", "--:--")}<p id="date">&nbsp;</p>' + ('<p id="hjLine">&nbsp;</p>' if L == "ar" else "") + f'<p id="where">&nbsp;</p>{bubbles}').replace('class="stage"', 'class="stage hero"') + "<main>" + sec("", nowbox).replace('<section >', '<section class="nowsec">') + sec("", tripcard).replace("<section >", '<section class="tripsec">') + sec(s["stTry"], rail) + "".join(sec(s[g], f'<ul class="tiles">{"".join(tile(t) for t in ts)}</ul>') for g, ts in GROUPS) + sec(s["startTimer"], f'<div class="chips">{chips}</div>') + sec(s["clr"], COLORS(s)) + opts(b=True) + backup + "</main>"
     if k == "hijri":
         return stage(f'<h1>{s["dHijri"]}</h1><p class="title" id="hj">&nbsp;</p><p id="main">&nbsp;</p>{row(f"""<button class="btn" id="copy" type="button">{s["inCopy2"]}</button>""")}') + "<main>" + sec(s["hjA"], f'<label>{s["date"]}<input id="g" type="date" min="1924-08-01" max="2077-11-16"></label><p class="result" id="r1" role="status"></p>') + sec(s["hjB"], f'<div class="hms"><label>{s["hjDay"]}<select id="hd"></select></label><label>{s["hjMon"]}<select id="hm"></select></label><label>{s["hjYear"]}<input id="hy" type="number" inputmode="numeric" min="1343" max="1500"></label></div><p class="result" id="r2" role="status"></p>') + sec("", f'<p class="note" style="margin-top:0">{s["hjNote"]}</p>') + "</main>"
     if k == "until":
@@ -148,6 +158,9 @@ def body(k, L):
     if k == "tasbih":
         goals = "".join(f'<button class="chip" type="button" data-g="{g}">{g or s["openCount"]}</button>' for g in (33, 99, 100, 1000, 0))
         return stage(f'<h1>{s["tabTasbih"]}</h1><p id="phr" lang="ar" dir="auto">&nbsp;</p><button class="tapbtn" id="tap" type="button"><svg viewBox="0 0 100 100" id="beads" aria-hidden="true"></svg><span>{big("n", "0")}<small id="of" dir="ltr">&nbsp;</small></span></button><p id="main">{s["tapCount"]}</p>{row(f"""<button class="btn ghost" id="undo" type="button">{s["undo"]}</button>""", reset, full)}') + "<main>" + sec(s["phrase"], '<div class="chips" id="phrases" lang="ar"></div><div style="height:16px"></div>' + addform(s["ownPhrase"], "") + '<ul class="list" id="list"></ul>') + sec(s["roundOf"], f'<div class="chips" id="goals">{goals}</div><label class="check" style="margin-top:12px"><input id="tick" type="checkbox">{s["tapSound"]}</label><p class="note">{s["tasNote"]}</p>') + backup + "</main>"
+    if k == "trip":
+        w = TRIP[L]; items = "".join(f"<li><b>{e(w['stops'][str(i)]['0'])}</b> {e(w['stops'][str(i)]['1'])}</li>" for i in range(5))
+        return f'<div id="trip"><main><section><div class="wrap text"><h1>{s["tabTrip"]}</h1><p>{s["dTrip"]}</p><ol>{items}</ol></div></section></main></div>'
     if k == "relax":
         toys = "".join(f'<button class="chip" type="button" data-toy="{t}">{s["toy" + cap(t)]}</button>' for t in ("pop", "glitter", "strum", "slime", "balloon", "smash", "spin", "funny", "breathe"))
         return stage(f'<h1>{s["tabRelax"]}</h1><p id="main">{s["dRelax"]}</p><div class="toybox"><canvas id="toy" role="img" tabindex="0"></canvas><button id="sndStart" type="button" hidden><span class="btn">{s["sndStart"]}</span></button></div>{row(full)}{lst}').replace('class="stage"', 'class="stage play"') + "<main>" + sec("", f'<div class="chips" id="toys">{toys}</div><ul class="nowlist" style="margin-top:14px"><li class="nrow"><a href="{p}challenge/"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON["challenge"]}</svg><span><b>{s["tabChallenge"]}</b><small>{s["dChallenge"]}</small></span></a></li></ul>') + lock + sec("", f'<label>{s["volume"]}<input id="fxVol" type="range" min="0" max="100" step="5"></label><p class="note">{s["relaxNote"]}</p>') + "</main>"
@@ -281,6 +294,8 @@ def build():
             out((pre(L) + sl)[1:] + "index.html", page(k, L)); urls.append(pre(L) + sl)
         out(f"assets/t/{L}.webmanifest", json.dumps({"name": STR[L]["brand"], "short_name": STR[L]["brand"], "lang": L, "dir": "rtl" if L == "ar" else "ltr", "id": pre(L), "start_url": pre(L), "description": STR[L]["tiHome"], "categories": ["productivity", "lifestyle", "utilities"], "scope": "/", "display": "standalone", "background_color": "#1565ac", "theme_color": "#1565ac", "shortcuts": [{"name": STR[L]["tab" + cap(t)], "url": pre(L) + SLUG[t], "icons": [{"src": "/assets/t/icon-192.png", "sizes": "192x192"}]} for t in ("day", "challenge", "timer", "notes")], "icons": [{"src": f"/assets/t/icon-{z}.png", "sizes": f"{z}x{z}", "type": "image/png"} for z in (192, 512)] + [{"src": "/assets/t/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}], "screenshots": [{"src": f"/assets/t/shot-{x}-{i}.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow"} for x in ["ar" if L == "ar" else "en"] for i in (1, 2, 3)]}, ensure_ascii=False))
     for L in LANGS: out(f"assets/t/v/{VER}/lang-{L}.js", older(lang_js(L), "js"))
+    tcss = json.dumps(older(rd("trip.css"), "css"), ensure_ascii=False)
+    for L in LANGS: out(f"assets/t/v/{VER}/trip-{L}.js", older(f"window.TRIPT={json.dumps(TRIP[L], ensure_ascii=False)};window.TRIPCSS={tcss};\n" + rd("trip.js"), "js"))
     out(f"assets/t/v/{VER}/app.js", older(js, "js")); out(f"assets/t/v/{VER}/app.css", older(css, "css").replace("url(readex", "url(../../readex"))
     hist = os.path.join(ROOT, "assets/t/v/versions.json"); old = json.load(open(hist)) if os.path.exists(hist) else []
     keep = ([VER] + [v for v in old if v != VER])[:4]; out("assets/t/v/versions.json", json.dumps(keep))

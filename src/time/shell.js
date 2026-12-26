@@ -60,12 +60,20 @@ function shell() {
 function install() {
   const ua = navigator.userAgent, ios = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), phone = ios || /Android|HarmonyOS|OpenHarmony|Mobile/i.test(ua), inside = /FBAN|FBAV|Instagram|Line\/|musical_ly|Bytedance|TikTok|Snapchat|LinkedInApp|Twitter|MicroMessenger|; wv\)/i.test(ua);
   const app = matchMedia('(display-mode:standalone)').matches || navigator.standalone, b = $('#install'), card = $('#instCard'); let ask; if (app) return;
-  const how = () => { const box = $('#instHow'); if (box) { box.textContent = inside ? S.inApp : ios ? S.inIos : S.inMenu; box.hidden = false; } else toast(inside ? S.inApp : ios ? S.inIos : S.inMenu, 9000); };
-  const go = async () => { if (ask) { const p = ask; ask = null; p.prompt(); try { const r = await p.userChoice; if (r.outcome === 'accepted') hide(); } catch {} } else if (inside) { copy($('.brand').href); how(); } else how(); };
+  // The steps open in a window of their own, so they are seen from whichever button was pressed.
+  const how = () => {
+    const old = $('#instWin'); if (old) old.remove(); const from = document.activeElement, text = inside ? S.inApp : ios ? S.inIos : S.inMenu, pic = el('div', { className: 'instpic' }), x = el('button', { className: 'x', type: 'button', textContent: '×' }), ok = el('button', { className: 'btn', type: 'button', textContent: inside ? S.inCopy : S.close });
+    const plus = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/></svg>', share = '<svg viewBox="0 0 24 24"><path d="M12 15V3.500M8 7l4-3.800L16 7M7.500 10.500H6A1.500 1.500 0 004.500 12v7A1.500 1.500 0 006 20.500h12a1.500 1.500 0 001.500-1.500v-7a1.500 1.500 0 00-1.500-1.500h-1.500"/></svg>', menu = '<svg viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.500"/></svg>';
+    pic.innerHTML = inside ? '' : (ios ? share : menu) + '<b>' + (AR ? '←' : '→') + '</b>' + plus; pic.hidden = inside; x.setAttribute('aria-label', S.close);
+    const win = el('div', { className: 'sheet', id: 'instWin' }, el('div', { className: 'panel' }, el('div', { className: 'phead' }, el('h2', { textContent: S.inTitle }), x), pic, el('ol', { className: 'steps' }, ...(text.match(/[^.]+\.?/g) || [text]).map(v => v.trim()).filter(Boolean).map(v => el('li', { textContent: v }))), ok));
+    const shut = () => { win.remove(); if (from) from.focus({ preventScroll: true }); }; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-label', S.inTitle);
+    x.onclick = shut; ok.onclick = () => { if (inside) copy($('.brand').href); shut(); }; win.onclick = e => { if (e.target === win) shut(); }; win.onkeydown = e => { if (e.key === 'Escape') shut(); }; document.body.append(win); ok.focus({ preventScroll: true });
+  };
+  const go = async () => { if (ask) { const p = ask; ask = null; p.prompt(); try { const r = await p.userChoice; if (r.outcome === 'accepted') hide(); } catch {} } else how(); };
   const hide = () => { b.hidden = true; if (card) card.hidden = true; };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; if (card && !later()) card.hidden = false; }); addEventListener('appinstalled', hide);
   const later = () => Date.now() - store.get('instLater', 0) < 14 * 864e5; if (phone) { b.hidden = false; if (card && !later()) card.hidden = false; }
-  b.onclick = go; if (card) { $('#instGo').onclick = go; if (inside) $('#instGo').textContent = S.inCopy; $('#instX').onclick = () => { store.set('instLater', Date.now()); card.hidden = true; }; }
+  b.onclick = go; if (card) { $('#instGo').onclick = go; $('#instX').onclick = () => { store.set('instLater', Date.now()); card.hidden = true; }; }
 }
 // Home: a few bubbles float over the sky and can be popped; the cards start with what this visitor most likely wants.
 function heroPlay() {

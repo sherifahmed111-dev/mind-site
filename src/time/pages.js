@@ -15,6 +15,7 @@ async function saveCard(file, hour, title, big, sub, foot) {
 function options() {
   const snd = $('#oSound'), vol = $('#oVol'), h = $('#oH12');
   if (snd) { snd.value = opt.sound; vol.value = opt.vol; snd.onchange = () => { setOpt('sound', snd.value); unlock(); beep(); dispatchEvent(new Event('lockchange')); }; vol.onchange = () => { setOpt('vol', +vol.value); unlock(); beep(); dispatchEvent(new Event('lockchange')); }; $('#oTest').onclick = () => { unlock(); beep(); }; }
+  const why = $('#lockWhy'); if (why) why.onclick = () => { const n = $('#lockNote'); n.hidden = !n.hidden; why.setAttribute('aria-expanded', !n.hidden); };
   const lk = $('#lock'); if (lk) { lk.checked = opt['lock_' + lockKey] !== false; lk.onchange = () => { setOpt('lock_' + lockKey, lk.checked); dispatchEvent(new Event('lockchange')); }; }
   const th = $('#oTheme'); if (th) { th.value = opt.theme || 'auto'; th.onchange = () => { setOpt('theme', th.value); document.documentElement.dataset.theme = th.value; }; }
   if (h) { h.value = opt.h12 ? '12' : '24'; h.onchange = () => { setOpt('h12', h.value === '12'); location.reload(); }; }

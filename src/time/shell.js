@@ -24,7 +24,7 @@ Object.assign(MORE, {
     $('#copy').onclick = () => copy($('#hj').textContent + ' · ' + $('#main').textContent, S.hjCopied); ticker(today, 1000);
   },
   until() {
-    let list = untilList(), cur = list.find(e => e.id === store.get('until', 'pay')) || list[0], key = ''; const pay = $('#pay'), rows = $('#list');
+    let list = untilList(), cur = list.find(e => e.id === store.get('until', 'pay')) || list[0], key = '', all = false; const pay = $('#pay'), rows = $('#list');
     const land = $('#land'), names = Object.keys(HOLS).map(n => [n, landName(n)]); if (!AR) names.sort((a, b) => a[1].localeCompare(b[1], LOC)); land.replaceChildren(...names.map(([v, n]) => el('option', { value: v, textContent: n })), el('option', { value: '-', textContent: S.unOther })); land.value = myLand();
     const fill = () => { const l = myLand(); pay.replaceChildren(...(l === 'Saudi Arabia' ? [el('option', { value: 'sa', textContent: S.unSa })] : []), el('option', { value: 'last', textContent: S.unLast }), ...Array.from({ length: 28 }, (_, i) => el('option', { value: i + 1, textContent: t('unN', i + 1) }))); pay.value = String(payRule(l)); $('#payNote').hidden = pay.value !== 'sa'; $('#holNote').hidden = l === '-'; };
     const again = id => { list = untilList(); cur = list.find(e => e.id === id) || list[0]; store.set('until', cur.id); fill(); key = ''; tick(); };
@@ -34,8 +34,9 @@ Object.assign(MORE, {
       const n = nowDay(), at = cur.at(n), left = localMidnight(at) - Date.now(), p = split(Math.max(0, left) + (left > 0 ? 999 : 0)); $('#name').textContent = cur.name; say($('#main'), (at === n ? S.unNow : plainDate(fromDay(at))) + (cur.maybe ? ' · ' + S.unMaybe : ''));
       num($('#dd'), String(p.d)); num($('#hh'), pad(p.h)); num($('#mm'), pad(p.m)); num($('#ss'), pad(p.s));
       const k = n + cur.id; if (k === key) return; key = k;
-      rows.replaceChildren(...list.map(e => [e.at(n), e]).sort((a, b) => a[0] - b[0]).map(([d, e]) => { const b = el('button', { type: 'button', className: 'evt', onclick: () => pick(e) }, el('span', {}, el('b', { textContent: e.name }), el('small', { textContent: plainDate(fromDay(d)) + (e.maybe ? ' · ' + S.unMaybe : '') })), el('em', { textContent: d === n ? S.unNow : unit(d - n, 'day') })); b.setAttribute('aria-pressed', e === cur); return el('li', {}, b); }));
+      rows.replaceChildren(...list.map(e => [e.at(n), e]).sort((a, b) => a[0] - b[0]).slice(0, all ? undefined : 6).map(([d, e]) => { const b = el('button', { type: 'button', className: 'evt', onclick: () => pick(e) }, el('span', {}, el('b', { textContent: e.name }), el('small', { textContent: plainDate(fromDay(d)) + (e.maybe ? ' · ' + S.unMaybe : '') })), el('em', { textContent: d === n ? S.unNow : unit(d - n, 'day') })); b.setAttribute('aria-pressed', e === cur); return el('li', {}, b); })); $('#rest').hidden = all || list.length <= 6;
     }
+    $('#rest').onclick = () => { all = true; key = ''; tick(); const n = rows.children[6]; if (n) n.firstChild.focus({ preventScroll: true }); };
     const link = () => $('#own').href.split('#')[0] + makeLink(localMidnight(cur.at(nowDay())), cur.name);
     $('#share').onclick = () => share(cur.name, link()); $('#img').onclick = () => { const n = nowDay(), d = cur.at(n); saveCard('days-until.png', 17.4, cur.name, fnum(d - n), new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(d - n).filter(p => p.type === 'unit').map(p => p.value).join('') || unit(d - n, 'day'), plainDate(fromDay(d)) + ' · ' + location.host); };
     ticker(tick, 1000);

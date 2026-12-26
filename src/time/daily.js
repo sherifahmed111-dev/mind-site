@@ -90,7 +90,7 @@ Object.assign(MORE, {
     $('#back').onclick = () => { halt(); cur = today; ranked = true; last = null; show(); $('.stage').scrollIntoView({ block: 'start' }); };
     const link = () => document.querySelector('link[rel=canonical]').href + '#d=' + day + '&s=' + best();
     $('#share').onclick = () => { const text = t('chMsg', gshow(today, best())); share(text, link()); };
-    $('#img').onclick = () => { const b = best(), n = starsOf(today.low, today.stars, b); saveCard('mind-challenge.png', 20, t('chNo', fnum(chNumber(day))) + ' · ' + gname(today), gshow(today, b), '★'.repeat(n) + '☆'.repeat(3 - n), location.host); };
+    $('#img').onclick = () => { const b = best(), n = starsOf(today.low, today.stars, b); saveCard('mind-challenge.png', 20, t('chNo', fnum(chNumber(day))) + ' · ' + gname(today), gshow(today, b), '★'.repeat(n) + '☆'.repeat(3 - n), location.host, [t('chMsg', gshow(today, b)), link()]); };
     show(); ticker(() => { const k = dayKey(Date.now()); if (k !== day && !playing) { day = k; today = gameOf(k); if (ranked) { cur = today; last = null; } all = getChal(); show(); } say($('#next'), t('chNext', clock(toMidnight()))); $('#back').hidden = ranked; }, 1000);
   },
 

@@ -104,6 +104,11 @@ share|ابعت اللينك|Share link|Compartir enlace|Partager le lien|Link te
 copied|اتنسخ اللينك|Link copied|Enlace copiado|Lien copié|Link kopiert|Link copiado|Bağlantı kopyalandı|Tautan disalin
 copyIt|انسخ اللينك:|Copy the link:|Copia el enlace:|Copiez le lien :|Link kopieren:|Copie o link:|Bağlantıyı kopyala:|Salin tautan:
 saveImg|مشاركة كصورة|Share as image|Compartir como imagen|Partager en image|Als Bild teilen|Compartilhar como imagem|Resim olarak paylaş|Bagikan sebagai gambar
+shLeft|باقي {x}|{x} left|Faltan {x}|Encore {x}|Noch {x}|Faltam {x}|{x} kaldı|{x} lagi
+shMake|العدّاد المباشر هنا، ويمكن عمل عدّاد لأي موعد:|See it live, or make your own countdown:|Míralo en vivo o crea tu propia cuenta atrás:|À voir en direct, ou crée ton propre compte à rebours :|Live ansehen oder einen eigenen Countdown erstellen:|Veja ao vivo ou crie a sua contagem:|Canlı gör ya da kendi geri sayımını yap:|Lihat langsung, atau buat hitung mundurmu sendiri:
+shMeet|الرابط يعرض الموعد بتوقيت كل بلد:|The link shows it in your own time zone:|El enlace lo muestra en tu hora local:|Le lien l’affiche à ton heure locale :|Der Link zeigt es in deiner Ortszeit:|O link mostra no seu horário local:|Bağlantı kendi saatinle gösterir:|Tautan ini menampilkannya dalam waktumu:
+shWheel|عجلة الاختيار جاهزة، لفّة واحدة تكفي:|The wheel is ready. One spin decides:|La ruleta está lista. Un giro decide:|La roue est prête. Un tour décide :|Das Glücksrad ist bereit. Ein Dreh entscheidet:|A roleta está pronta. Um giro decide:|Çark hazır. Bir çevirme karar verir:|Roda sudah siap. Satu putaran menentukan:
+shAge|{x} من العمر حتى اليوم. حساب العمر بالأيام:|{x} lived so far. Find out yours:|{x} vividos hasta hoy. Descubre los tuyos:|{x} vécus jusqu’ici. Découvre les tiens :|{x} bisher gelebt. Finde deine heraus:|{x} vividos até hoje. Descubra os seus:|Bugüne kadar {x} yaşandı. Seninkini öğren:|{x} sudah dijalani. Cari tahu punyamu:
 shareTo|مشاركة|Share|Compartir|Partager|Teilen|Compartilhar|Paylaş|Bagikan
 saveIt|حفظ على الجهاز|Save|Guardar|Enregistrer|Speichern|Salvar|Kaydet|Simpan
 copyLink|نسخ الرسالة والرابط|Copy message and link|Copiar mensaje y enlace|Copier le message et le lien|Nachricht und Link kopieren|Copiar mensagem e link|Mesajı ve bağlantıyı kopyala|Salin pesan dan tautan

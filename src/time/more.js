@@ -231,7 +231,7 @@ const MORE = {
       requestAnimationFrame(step);
     };
     ta.oninput = () => { if (busy) return; list = parse(ta.value); store.set('wheel', list); if (list.length) draw(); };
-    $('#share').onclick = () => share(S.tabWheel, location.href.split('#')[0] + '#' + new URLSearchParams({ w: list.join('\n') }));
+    $('#share').onclick = () => share(S.shWheel, location.href.split('#')[0] + '#' + new URLSearchParams({ w: list.join('\n') }));
     addEventListener('resize', draw); document.fonts.ready.then(draw); draw(); fullscreen($('.stage'), $('#full'));
   },
 

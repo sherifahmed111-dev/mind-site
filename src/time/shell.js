@@ -38,7 +38,8 @@ Object.assign(MORE, {
     }
     $('#rest').onclick = () => { all = true; key = ''; tick(); const n = rows.children[6]; if (n) n.firstChild.focus({ preventScroll: true }); };
     const link = () => $('#own').href.split('#')[0] + makeLink(localMidnight(cur.at(nowDay())), cur.name);
-    $('#share').onclick = () => share(cur.name, link()); $('#img').onclick = () => { const n = nowDay(), d = cur.at(n); saveCard('days-until.png', 17.4, cur.name, fnum(d - n), new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(d - n).filter(p => p.type === 'unit').map(p => p.value).join('') || unit(d - n, 'day'), plainDate(fromDay(d)) + ' · ' + location.host); };
+    const msg = () => { const n = cur.at(nowDay()) - nowDay(); return `${cur.name}: ${n ? t('shLeft', unit(n, 'day')) : S.unNow}\n${S.shMake}`; };
+    $('#share').onclick = () => share(msg(), link()); $('#img').onclick = () => { const n = nowDay(), d = cur.at(n); saveCard('days-until.png', 17.4, cur.name, fnum(d - n), new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(d - n).filter(p => p.type === 'unit').map(p => p.value).join('') || unit(d - n, 'day'), plainDate(fromDay(d)) + ' · ' + location.host, [msg(), link()]); };
     ticker(tick, 1000);
   }
 });

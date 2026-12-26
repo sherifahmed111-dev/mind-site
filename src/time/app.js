@@ -62,7 +62,7 @@ async function copy(text, msg = S.copied) {
 }
 // The phone's own share menu comes first. Browsers without one get the same choice in a window of ours.
 async function share(text, url) {
-  if (navigator.share) { try { await navigator.share({ title: text, text, url }); return; } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; } }
+  if (navigator.share) { try { await navigator.share({ title: text.split('\n')[0], text, url }); return; } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; } }
   const q = encodeURIComponent, all = q(text + '\n' + url), phone = /Android|iP(hone|ad|od)|Mobile/i.test(navigator.userAgent);
   const to = [['WhatsApp', 'https://wa.me/?text=' + all, '#128c4b'], ...(phone ? [['Messenger', 'fb-messenger://share?link=' + q(url), '#0a6bdb']] : []), ['Telegram', `https://t.me/share/url?url=${q(url)}&text=${q(text)}`, '#1f7fb5'], ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + q(url), '#1762c4'], ['X', `https://twitter.com/intent/tweet?text=${q(text)}&url=${q(url)}`, '#17181c']];
   const shut = popup(S.shareTo, el('p', { className: 'shtext', dir: 'auto', textContent: text }), el('div', { className: 'shto' }, ...to.map(([n, href, c]) => { const a = el('a', { className: 'btn', href, textContent: n, rel: 'noopener', onclick: () => shut() }); if (href.startsWith('http')) a.target = '_blank'; a.style.background = c; a.style.color = '#fff'; return a; })), el('button', { className: 'btn ghost', type: 'button', textContent: S.copyLink, onclick: () => { shut(); copy(text + '\n' + url, S.chCopied); } }));

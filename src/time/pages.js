@@ -1,5 +1,5 @@
 // Draws a 1080x1080 picture, shows it, and offers to send it or keep it.
-async function saveCard(file, hour, title, big, sub, foot) {
+async function saveCard(file, hour, title, big, sub, foot, [text, link]) {
   const c = el('canvas', { width: 1080, height: 1080 }), x = c.getContext('2d'), s = ['', ...skyColors(hour)], g = x.createLinearGradient(0, 0, 0, 1080);
   await Promise.all(['م', '1', 'ş'].map(ch => document.fonts.load('600 80px Readex', ch))).catch(() => {});
   g.addColorStop(0, s[1]); g.addColorStop(1, s[2]); x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
@@ -12,8 +12,8 @@ async function saveCard(file, hour, title, big, sub, foot) {
   font(500, 54); x.fillText(sub, 540, 850, 960); font(400, 40); x.fillText(foot, 540, 950, 960);
   c.toBlob(b => {
     const url = URL.createObjectURL(b), img = el('img', { src: url, alt: title + ' ' + big, className: 'shpic', width: 1080, height: 1080 }), keep = el('button', { className: 'btn ghost', type: 'button', textContent: S.saveIt, onclick: () => { el('a', { href: url, download: file }).click(); toast(S.imgSaved); } });
-    let pic = null; try { pic = new File([b], file, { type: 'image/png' }); if (!navigator.canShare || !navigator.canShare({ files: [pic] })) pic = null; } catch { pic = null; }
-    const send = pic && el('button', { className: 'btn', type: 'button', textContent: S.shareTo, onclick: async () => { try { await navigator.share({ files: [pic] }); } catch (e) { if (e.name !== 'AbortError' && e.name !== 'InvalidStateError') keep.click(); } } }); if (!pic) keep.className = 'btn';
+    let pic = null; try { pic = { files: [new File([b], file, { type: 'image/png' })], text: text + '\n' + link }; if (!navigator.canShare || !navigator.canShare(pic)) pic = null; } catch { pic = null; }
+    const send = pic && el('button', { className: 'btn', type: 'button', textContent: S.shareTo, onclick: async () => { try { await navigator.share(pic); } catch (e) { if (e.name !== 'AbortError' && e.name !== 'InvalidStateError') keep.click(); } } }); if (!pic) keep.className = 'btn';
     popup(S.saveImg, img, el('div', { className: 'shto' }, ...(send ? [send] : []), keep));
   });
 }
@@ -237,8 +237,9 @@ const PAGES = {
       $('#when').textContent = (diff > 0 ? '' : S.since + ' ') + fdate(cur.t, HERE) + SEP + ftime(cur.t, HERE);
     };
     const load = () => { cur = readLink(location.hash); $('#acts').hidden = $('#units').hidden = !cur; $('#name').textContent = cur ? cur.n || S.tabCountdown : S.howLong; if (!cur) $('#when').textContent = S.cdIntro; $('#mk').textContent = cur ? S.cdNew : S.cdMake; tick(); };
-    $('#share').onclick = () => share(cur.n || S.tabCountdown, location.href);
-    $('#img').onclick = () => { const past = cur.t < Date.now(), p = split(Math.abs(cur.t - Date.now())), n = p.d || p.h, full = unit(n, p.d ? 'day' : 'hour'); saveCard('countdown.png', new Date(cur.t).getHours(), cur.n || S.tabCountdown, fnum(n), t(past ? 'passed' : 'left', full), fdate(cur.t, HERE)); };
+    const msg = () => { const past = cur.t < Date.now(), p = split(Math.abs(cur.t - Date.now())), full = p.d ? unit(p.d, 'day') : p.h ? unit(p.h, 'hour') : unit(p.m, 'minute'); return `${cur.n || S.tabCountdown}: ${t(past ? 'passed' : 'shLeft', full)}\n${S.shMake}`; };
+    $('#share').onclick = () => share(msg(), location.href);
+    $('#img').onclick = () => { const past = cur.t < Date.now(), p = split(Math.abs(cur.t - Date.now())), n = p.d || p.h, full = unit(n, p.d ? 'day' : 'hour'); saveCard('countdown.png', new Date(cur.t).getHours(), cur.n || S.tabCountdown, fnum(n), t(past ? 'passed' : 'left', full), fdate(cur.t, HERE), [msg(), location.href]); };
     addEventListener('hashchange', () => { was = 0; load(); arm(); }); load(); ticker(tick, 1000); keepArmed(arm);
   },
 
@@ -254,7 +255,7 @@ const PAGES = {
       $('#name').textContent = cur ? cur.n || S.meet : S.meetQ;
       if (cur) { const p = zoneParts(cur.t, HERE); clockOn($('#big'), p.hour, p.minute); $('#when').textContent = fdate(cur.t, HERE) + SEP + t('inZone', hereName()); rows(); } else $('#when').textContent = S.meetIntro;
     };
-    $('#share').onclick = () => share(cur.n || S.meet, location.href);
+    $('#share').onclick = () => share(`${cur.n || S.meet}: ${fdate(cur.t, HERE, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: opt.h12 })} (${hereName()})\n${S.shMeet}`, location.href);
     $('#cal').onclick = () => el('a', { href: URL.createObjectURL(new Blob([ics(cur.n || S.meet, cur.t, 60, Date.now())], { type: 'text/calendar' })), download: 'meeting.ics' }).click();
     addEventListener('hashchange', load); load();
   },
@@ -270,7 +271,7 @@ const PAGES = {
       $('#acts').hidden = $('#out').hidden = false; $('#big').hidden = false;
     };
     $('#set').onsubmit = e => { e.preventDefault(); const v = toDay(f.value); if (!(v < today()) || v < toDay('1900-01-01')) { $('#err').textContent = S.badBirth; $('#err').hidden = false; return; } $('#err').hidden = true; b = v; draw(); $('.stage').scrollIntoView({ block: 'start' }); };
-    $('#img').onclick = () => { const n = today(); saveCard('age.png', new Date().getHours(), S.lived, fnum(n - b), new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(n - b).filter(p => p.type === 'unit').map(p => p.value).join(''), list(ymd(b, n))); };
+    $('#img').onclick = () => { const n = today(); saveCard('age.png', new Date().getHours(), S.lived, fnum(n - b), new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(n - b).filter(p => p.type === 'unit').map(p => p.value).join(''), list(ymd(b, n)), [t('shAge', unit(n - b, 'day')), document.querySelector('link[rel=canonical]').href]); };
   },
 
   dates() {

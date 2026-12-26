@@ -70,10 +70,10 @@ function install() {
     x.onclick = shut; ok.onclick = () => { if (inside) copy($('.brand').href); shut(); }; win.onclick = e => { if (e.target === win) shut(); }; win.onkeydown = e => { if (e.key === 'Escape') shut(); }; document.body.append(win); ok.focus({ preventScroll: true });
   };
   const go = async () => { if (ask) { const p = ask; ask = null; p.prompt(); try { const r = await p.userChoice; if (r.outcome === 'accepted') hide(); } catch {} } else how(); };
-  const bar = v => { document.documentElement.dataset.inst = v ? '1' : ''; }, hide = () => { b.hidden = true; bar(false); };
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; if (!later()) bar(true); }); addEventListener('appinstalled', hide);
-  const later = () => Date.now() - store.get('instLater', 0) < 14 * 864e5; if (phone) b.hidden = false;
-  b.onclick = $('#instGo').onclick = go; $('#instX').onclick = () => { store.set('instLater', Date.now()); bar(false); };
+  const bar = v => { document.documentElement.dataset.inst = v; }, hide = () => { b.hidden = true; bar(''); };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; bar(later() ? '2' : '1'); }); addEventListener('appinstalled', hide);
+  const later = () => Date.now() - store.get('instBar', 0) < 14 * 864e5; if (phone) b.hidden = false;
+  b.onclick = $('#instGo').onclick = $('#instTop').onclick = go; $('#instX').onclick = () => { store.set('instBar', Date.now()); bar('2'); };
 }
 // Home: a few bubbles float over the sky and can be popped; the cards start with what this visitor most likely wants.
 function heroPlay() {

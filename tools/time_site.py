@@ -65,7 +65,7 @@ pre = lambda L: "/" if L == "ar" else f"/{L}/"
 def body(k, L):
     s = {a: e(b, quote=True) for a, b in STR[L].items()}; p = pre(L)
     day = '<canvas aria-hidden="true"></canvas>'
-    mins = lambda m: f'{m} ' + ("دقايق" if L == "ar" and 2 < m < 11 else s["min"])
+    mins = lambda m: 'دقيقة' if L == 'ar' and m == 1 else 'دقيقتين' if L == 'ar' and m == 2 else f'{m} ' + ("دقايق" if L == "ar" and 2 < m < 11 else s["min"])
     go = f'<button class="btn" id="go" type="button">{s["start"]}</button>'
     reset = f'<button class="btn ghost" id="reset" type="button">{s["reset"]}</button>'
     full = f'<button class="btn ghost" id="full" type="button">{s["full"]}</button>'

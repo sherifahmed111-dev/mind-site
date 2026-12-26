@@ -38,12 +38,11 @@ def put(name, y, loud, wet=0, decay=.35, tail=.0):
     for _ in range(36): g = (lo * hi) ** .5; lo, hi = (g, hi) if best(limit(y * g, .9)) < loud else (lo, g)
     y = limit(y * g, .9); last = np.nonzero(np.abs(y) > .0022)[0][-1]; y = y[:min(len(y), last + 480)]; y[-480:] *= np.linspace(1, 0, 480); C.setdefault(name, []).append(y)
 
-# bubble wrap: the film stretches, snaps, and a little pocket of air rings
+# a soap bubble: no crack at all. The hole opens and the note of the air climbs, soft at the front and gone at once
+def chirp(a, b, rise, dec, d, at=.0015, h2=.12):
+    n = int(d * R); x = t(n); f = b - (b - a) * np.exp(-x / rise); ph = TAU * np.cumsum(f) / R; return (np.sin(ph) + h2 * np.sin(2 * ph) * np.exp(-x / (dec * .5))) * np.minimum(1, x / at) * np.exp(-x / dec)
 for i in range(6):
-    n = int(.17 * R); y = z(.17); f = U(820, 1500); air = U(210, 330); x = t(n)
-    add(y, .004, np.sin(TAU * np.cumsum(air * (1 + 1.6 * np.exp(-x / .006))) / R) * np.exp(-x / U(.016, .024)), .8); add(y, .004, modes(f, [(1, .7, U(.006, .011), 0), (1.72, .4, .005, 1), (2.9, .25, .003, 2)], .0003, .1)); s = noise(int(.0022 * R)) * np.linspace(1, 0, int(.0022 * R)); add(y, .004, s, 3.2)
-    for _ in range(5): add(y, U(.012, .06), hp(noise(int(.0012 * R)), 2500), U(.12, .4))
-    put('pop', y, -17, .12, .16, .06)
+    k = U(.94, 1.06); y = z(.16); add(y, 0, chirp(430 * k, 980 * k, .022, .020, .15)); q = int(.004 * R); add(y, 0, lp(noise(q), 2600) * np.linspace(1, 0, q), .35); put('pop', y, -17, .08, .18, .1)
 # a whole sheet done: a rising sweep of strings and glass
 o = z(2.1); [add(o, k * .055, harp(m, .55 + k * .05), 1) for k, m in enumerate((60, 64, 67, 71, 74, 76, 79, 83))]; [add(o, .3 + k * .09, glass(m, .28)) for k, m in enumerate((84, 88, 91, 95))]; put('sheet', o, -17, .3, .5)
 note = lambda i: 196 * 2 ** (i // 5 + (0, 2, 4, 7, 9)[i % 5] / 12); midi = lambda f: 69 + 12 * np.log2(f / 440)

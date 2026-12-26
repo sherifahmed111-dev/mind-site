@@ -203,7 +203,7 @@ const MORE = {
       editing = null; box.value = at.value = q.value = ''; store.set('draft', ''); save(); keepData(); draw();
     };
     q.oninput = draw; keepArmed(arm);
-    ticker(() => { const now = Date.now(), hit = ns.find(n => n.at > seen && n.at <= now); seen = now; if (hit) { if (now - hit.at < 65000) { if (!Track.playing) beep(); buzz([200, 100, 200]); } toast(hit.n.slice(0, 80)); } draw(); }, 1000);
+    ticker(() => { const now = Date.now(), hit = ns.filter(n => n.at > seen && n.at <= now); seen = now; if (hit.length) { if (now - hit[0].at < 65000) { if (!Track.playing) beep(); buzz([200, 100, 200]); } toast(hit.map(n => n.n.slice(0, 80)).join(' · '), hit.length > 1 ? 8000 : 5000); } draw(); }, 1000);
   },
 
   sounds() {
@@ -242,7 +242,7 @@ const MORE = {
 
   wheel() {
     const ta = $('#names'), cv = $('#wheel'), drop = $('#drop'), parse = v => v.split('\n').map(x => x.trim().slice(0, 40)).filter(Boolean).slice(0, 60);
-    const linked = new URLSearchParams(location.hash.slice(1)).get('w'); let list = linked ? parse(linked) : arr('wheel', x => typeof x === 'string'), rot = 0, busy = false;
+    const linked = new URLSearchParams(location.hash.slice(1)).get('w'); let list = linked ? parse(linked) : arr('wheel', x => typeof x === 'string'), rot = 0, busy = false, late = false, pend = null; const keep = () => { store.set('wheel', list); if (location.hash) history.replaceState(history.state, '', location.pathname); }; addEventListener('hashchange', () => { if (/[#&]w=/.test(location.hash)) LIFE.go(location.href, true); });
     if (list.length < 2) list = [1, 2, 3, 4, 5, 6].map(i => S.opt1 + ' ' + i); ta.value = list.join('\n');
     const hues = ['#1d5fa6', '#7a3f78', '#0f7173', '#b04a3c', '#3b3f8f', '#8a5a1c', '#2c6e49', '#94355f'];
     function draw() {
@@ -255,18 +255,18 @@ const MORE = {
     }
     const rand = () => crypto.getRandomValues(new Uint32Array(1))[0];
     $('#go').onclick = () => {
-      if (busy) return; if (list.length < 2) return toast(S.need2); unlock(); busy = true; $('#go').disabled = true; say($('#main'), '…');
+      if (busy) return; if (pend) pend(); if (list.length < 2) return toast(S.need2); unlock(); busy = true; $('#go').disabled = true; say($('#main'), '…');
       const win = fairIndex(list.length, rand), a = 2 * Math.PI / list.length, from = rot % (2 * Math.PI), jitter = (rand() / 4294967296 - .5) * .7 * a;
       const to = -Math.PI / 2 - (win + .5) * a + jitter; let turn = (to - from) % (2 * Math.PI); if (turn < 0) turn += 2 * Math.PI; turn += calm ? 0 : 12 * Math.PI; const t0 = performance.now(), T = calm ? 1 : 4200; let seg = -1;
       const step = now => {
         const p = Math.min(1, (now - t0) / T); rot = from + turn * (1 - (1 - p) ** 3.4); draw(); const s = Math.floor(rot / a); if (s !== seg && p < .97) { seg = s; if (!calm && ac && opt.vol) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1500; g.gain.setValueAtTime(opt.vol / 2500, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .03); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .04); } }
         if (p < 1) return requestAnimationFrame(step);
-        busy = false; $('#go').disabled = false; say($('#main'), list[win]); beep(3); buzz(80);
-        if (drop.checked && list.length > 2) setTimeout(() => { if (busy) return; list.splice(win, 1); ta.value = list.join('\n'); store.set('wheel', list); draw(); }, 1200);
+        busy = false; $('#go').disabled = false; const won = list[win]; say($('#main'), won); beep(3); buzz(80); if (late) { late = false; list = parse(ta.value); keep(); if (list.length) draw(); }
+        if (drop.checked && list.length > 2) { let t; pend = () => { clearTimeout(t); pend = null; const k = list[win] === won ? win : list.indexOf(won); if (k < 0 || list.length < 3) return; list.splice(k, 1); ta.value = list.join('\n'); keep(); draw(); }; t = setTimeout(pend, 1200); }
       };
       requestAnimationFrame(step);
     };
-    ta.oninput = () => { if (busy) return; list = parse(ta.value); store.set('wheel', list); if (list.length) draw(); };
+    ta.oninput = () => { if (busy) { late = true; return; } list = parse(ta.value); keep(); if (list.length) draw(); };
     $('#share').onclick = () => share(S.shWheel, location.href.split('#')[0] + '#' + new URLSearchParams({ w: list.join('\n') }));
     addEventListener('resize', draw); document.fonts.ready.then(draw); draw(); fullscreen($('.stage'), $('#full'));
   },
@@ -294,5 +294,6 @@ const MORE = {
     const move = k => { if (view === 'm') { m += k; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } } else y += k; y = Math.min(2200, Math.max(1900, y)); draw(); };
     $('#prev').onclick = () => move(-1); $('#next').onclick = () => move(1); $('#today').onclick = () => { y = D(today).getUTCFullYear(); m = D(today).getUTCMonth(); sel = today; draw(); };
     $('#vm').onclick = () => { view = 'm'; draw(); }; $('#vy').onclick = () => { view = 'y'; draw(); }; ws.onchange = () => { store.set('week1', +ws.value); draw(); }; $('#print').onclick = () => print(); draw();
+    ticker(() => { if (toDay(dayKey(Date.now())) !== today) LIFE.go(location.pathname, true); }, 20000); // a new day began while the page was open
   }
 };

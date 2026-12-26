@@ -36,5 +36,5 @@ BOOT();
   LIFE.listen('beforeinstallprompt', e => { e.preventDefault(); LIFE.ask = e; dispatchEvent(new Event('canask')); }); LIFE.hear('touchstart', () => {}, { passive: true });
   // the four main pages are fetched once things are quiet, so the bottom bar answers at once
   LIFE.wait(() => { for (const a of document.querySelectorAll('.dock a:not(.openall)')) if (a.pathname !== at) text(a.pathname).catch(() => {}); }, 1500);
-  if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage([...document.querySelectorAll('.app, .brand')].map(a => new URL(a.href).pathname).concat([...document.scripts].map(s => new URL(s.src)).filter(u => u.pathname.includes('/lang-')).map(u => u.pathname + u.search)))).catch(() => {});
+  if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage([...document.querySelectorAll('.app, .brand, footer a[href$="about/"]')].map(a => new URL(a.href).pathname).concat([...document.scripts].filter(s => s.src).map(s => new URL(s.src)).filter(u => u.pathname.includes('/lang-')).map(u => u.pathname + u.search)))).catch(() => {});
 }

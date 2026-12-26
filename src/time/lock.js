@@ -35,6 +35,7 @@ const Track = (() => {
     get armed() { return !!want; },
     get playing() { return !!want && !!a && !a.paused && !blocked; },
     arm(events, title, onPause, onPlay) { if (!canLock() || mute() || !events.length) return stop(); want = { events, title, onPause, onPlay }; play(); state(); },
+    level() { if (a) a.volume = opt.vol / 100; },
     stop
   };
 })();

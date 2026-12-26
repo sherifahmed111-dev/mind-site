@@ -50,7 +50,7 @@ function readLink(hash) {
 }
 function makeLink(ms, name) { const q = new URLSearchParams({ t: Math.round(ms / 1000) }); if (name) q.set('n', name.slice(0, 60)); return '#' + q; }
 // Calendar maths on plain dates (UTC day numbers, so clock changes never matter).
-const toDay = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); if (!m) return NaN; const t = Date.UTC(+m[1], m[2] - 1, +m[3]); return new Date(t).getUTCDate() === +m[3] ? t / 864e5 : NaN; };
+const toDay = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); if (!m || +m[1] < 1000) return NaN; const t = Date.UTC(+m[1], m[2] - 1, +m[3]); return new Date(t).getUTCDate() === +m[3] ? t / 864e5 : NaN; };
 const fromDay = n => new Date(n * 864e5).toISOString().slice(0, 10);
 function addMonths(day, k) {
   const d = new Date(day * 864e5), y = d.getUTCFullYear(), m = d.getUTCMonth() + k, last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();

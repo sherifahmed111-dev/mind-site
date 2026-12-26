@@ -47,7 +47,7 @@ Object.assign(MORE, {
 // ---- the frame around every page: tools sheet, site colour, installing
 function shell() {
   const sheet = $('#all'), panel = $('.panel', sheet), q = $('#aq'); let from = null;
-  const open = () => { if (!sheet.hidden) return; from = document.activeElement; q.value = ''; q.oninput(); sheet.hidden = false; document.documentElement.classList.add('noscroll'); try { history.pushState({ sheet: 1 }, ''); } catch {} panel.scrollTop = 0; (matchMedia('(hover:hover)').matches ? q : $('.close', sheet)).focus({ preventScroll: true }); };
+  const open = () => { if (!sheet.hidden) return; from = document.activeElement; q.value = ''; q.oninput(); sheet.hidden = false; document.documentElement.classList.add('noscroll'); try { history.replaceState({ ...history.state, y: scrollY }, ''); history.pushState({ sheet: 1 }, ''); } catch {} panel.scrollTop = 0; (matchMedia('(hover:hover)').matches ? q : $('.close', sheet)).focus({ preventScroll: true }); };
   const shut = back => { if (sheet.hidden) return; sheet.hidden = true; document.documentElement.classList.remove('noscroll'); if (back !== false && history.state && history.state.sheet) history.back(); if (from) from.focus({ preventScroll: true }); };
   for (const b of document.querySelectorAll('.openall')) b.onclick = e => { e.preventDefault(); sheet.hidden ? open() : shut(); };
   addEventListener('popstate', () => shut(false)); addEventListener('pagehide', () => shut(false)); $('.close', sheet).onclick = () => shut(); sheet.onclick = e => { if (e.target === sheet) shut(); };
@@ -59,7 +59,9 @@ function shell() {
   const root = document.documentElement, dots = document.querySelectorAll('[data-clr]'), show = () => { for (const d of dots) d.setAttribute('aria-pressed', d.dataset.clr === (opt.color || 'sky')); $('meta[name=theme-color]').content = opt.color ? getComputedStyle(root).getPropertyValue('--stage').trim() : '#1565ac'; };
   for (const d of dots) d.onclick = () => { setOpt('color', d.dataset.clr === 'sky' ? '' : d.dataset.clr); root.dataset.color = opt.color; setTint(opt.color); paintSky(true); show(); buzz(12); }; show();
   // the bottom bar would sit on top of the keyboard on Android
-  const typing = e => root.classList.toggle('typing', e.type === 'focusin' && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !/checkbox|range|button|file/.test(e.target.type)); addEventListener('focusin', typing); addEventListener('focusout', typing);
+  // and it must not come back under a finger that is on its way to a button
+  let down = false, offT; const typing = e => { clearTimeout(offT); if (e.type === 'focusin' && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !/checkbox|range|button|file/.test(e.target.type)) return root.classList.add('typing'); const off = () => { if (down) offT = setTimeout(off, 120); else root.classList.remove('typing'); }; offT = setTimeout(off, 250); }; addEventListener('focusin', typing); addEventListener('focusout', typing);
+  addEventListener('pointerdown', () => { down = true; }, { capture: true, passive: true }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { down = false; }, { capture: true, passive: true });
   install();
 }
 function install() {
@@ -87,6 +89,28 @@ function heroPlay() {
   const all = [...document.querySelectorAll('.fb')]; let n = 0;
   for (const b of all) b.onclick = () => { if (b.classList.contains('off')) return; b.classList.add('off'); fx('pop', .3 + n * .1); buzz(12); store.set('popped', (Math.floor(+store.get('popped', 0)) || 0) + 1); if (!calm) for (let i = 0; i < 8; i++) { const c = el('i', { className: 'conf' }), a = i / 8 * 6.283, r = b.getBoundingClientRect(), s = b.offsetParent.getBoundingClientRect(); c.style.cssText = `background:${HUES[(i + n) % 7]};width:7px;height:7px;border-radius:50%;left:${r.left - s.left + r.width / 2}px;top:${r.top - s.top + r.height / 2}px`; b.offsetParent.append(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * 46}px,${Math.sin(a) * 46}px)`, opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = () => c.remove(); } if (++n === all.length) { n = 0; fx('sheet'); setTimeout(() => all.forEach(x => x.classList.remove('off')), 1600); } };
   const rail = $('#rail'), first = GULF.includes(MYLAND) ? ['until', 'hijri', 'challenge'] : AR ? ['challenge', 'until', 'relax'] : ['relax', 'challenge', 'until']; for (const k of first.reverse()) { const c = $(`[data-card="${k}"]`, rail); if (c) rail.prepend(c); } rail.scrollLeft = 0;
+}
+
+// ---- a timer, focus round, alarm or break that ends while another tool is open still rings, with a bar to stop it
+function watch() {
+  const page = document.body.dataset.page, sec = 1000; let box = null, key = '';
+  const due = () => {
+    const now = Date.now(), out = [], late = at => at > 0 && now - at > 1300 && now - at < 600 * sec; // a tab that shows the tool itself answers first
+    const ts = store.get('timers', []); if (page !== 'timer' && Array.isArray(ts)) for (const o of ts) if (o && late(o.end)) out.push({ at: o.end, to: 'timer', name: o.name || S.tabTimer + ' ' + clock(o.dur), off: () => { const all = store.get('timers', []), k = all.findIndex(x => x.id === o.id); if (k < 0) return; if (o.quick && all.length > 1) all.splice(k, 1); else Object.assign(all[k], { end: 0, rang: false, left: o.dur }); store.set('timers', all); } });
+    const f = store.get('focus', null); if (page !== 'focus' && f && late(f.end) && f.seen !== f.end) out.push({ at: f.end, to: 'focus', name: f.k === 'f' ? S.focus : S.tabFocus, off: () => store.set('focus', { ...f, seen: f.end }) });
+    const as = store.get('alarms', []); if (page !== 'alarm' && Array.isArray(as)) for (const a of as) if (a && late(a.at)) out.push({ at: a.at, to: 'alarm', name: (a.name || S.tabAlarm) + ' ' + ftime(a.at, HERE), off: () => store.set('alarms', store.get('alarms', []).map(x => x.at === a.at ? { ...x, at: 0 } : x)) });
+    const b = store.get('brk', null); if (page !== 'break' && b && Number.isFinite(b.start) && b.every > 0) { const s = breakState(b.start, b.every, now); if (!s.over && s.k > (b.done || 0) && s.since < 300 * sec && late(now - s.since)) out.push({ at: now - s.since, to: 'break-timer', name: S.tabBreak, brief: 1, text: S.bkNow, off: () => store.set('brk', { ...b, done: s.k }) }); }
+    return out;
+  };
+  const shut = () => { if (!box) return; box.remove(); box = null; key = ''; hush(); };
+  const tick = () => {
+    const list = due(); if (!list.length) return shut(); const k = list.map(o => o.to + Math.round(o.at / 5000)).join(); if (k === key) return;
+    const fresh = list.some(o => !key.includes(o.to + Math.round(o.at / 5000)) && Date.now() - o.at < (o.brief ? 12 : 60) * sec); key = k; if (box) box.remove(); const a = list[0];
+    box = el('div', { className: 'ringbar' }, el('a', { href: HOMEPATH + a.to + '/' }, el('b', { textContent: a.text || S.timeUp }), el('small', { textContent: list.map(o => o.name).join(' · ') })), el('button', { className: 'btn', type: 'button', textContent: S.stopSound, onclick: () => { list.forEach(o => o.off()); shut(); hushAll(); } })); box.setAttribute('role', 'alert'); document.body.append(box);
+    if (fresh) { if (!ac || ac.state !== 'running') ac = LIFE.keep.bell || ac; if (a.brief && list.length === 1) { beep(); buzz([200, 100, 200]); } else ring(); }
+  };
+  document.addEventListener('click', () => { if (LIFE.keep.bell && LIFE.keep.bell.state !== 'running') bell(); });
+  ticker(tick, sec); others('hushed', () => { if (box) hush(); tick(); });
 }
 
 // ---- a break every hour: rings on time (also with the screen locked), offers one minute with a toy, then sends you back

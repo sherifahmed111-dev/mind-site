@@ -1,6 +1,6 @@
 // Moving between tools keeps the site open and swaps only the page inside it. Everything a page starts (clocks, listeners,
 // workers, sounds) is written down here, so it can all be stopped when the page is left, just as a real page load would do.
-const LIFE = { ask: null, keep: {}, on: [], ticks: new Set(), waits: new Set(), frames: new Set(), ears: [], workers: [], players: [], acs: [] };
+const LIFE = { RawAC: window.AudioContext || window.webkitAudioContext, ask: null, keep: {}, on: [], ticks: new Set(), waits: new Set(), frames: new Set(), ears: [], workers: [], players: [], acs: [] };
 {
   const W = window, add = (o, list) => { const base = o.addEventListener; o.addEventListener = function (k, f, x) { LIFE.ears.push([o, k, f, x]); return base.call(o, k, f, x); }; };
   LIFE.listen = W.addEventListener.bind(W); LIFE.hear = document.addEventListener.bind(document); add(W); add(document);
@@ -20,5 +20,5 @@ LIFE.end = () => {
   for (const c of LIFE.acs.splice(0)) if (c.state !== 'closed') c.close().catch(() => {});
   const m = navigator.mediaSession; if (m) try { m.metadata = null; for (const k of ['play', 'pause', 'stop']) m.setActionHandler(k, null); } catch {}
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  document.documentElement.classList.remove('noscroll', 'typing');
+  document.documentElement.classList.remove('noscroll', 'typing', 'ingame');
 };

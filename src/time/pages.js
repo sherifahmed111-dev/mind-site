@@ -19,9 +19,11 @@ async function saveCard(file, hour, title, big, sub, foot, [text, link]) {
 }
 function options() {
   const snd = $('#oSound'), vol = $('#oVol'), h = $('#oH12');
-  if (snd) { snd.value = opt.sound === 'none' ? 'none' : alarmOf(); vol.value = opt.vol; snd.onchange = () => { setOpt('sound', snd.value); unlock(); beep(); dispatchEvent(new Event('lockchange')); }; vol.onchange = () => { setOpt('vol', +vol.value); unlock(); beep(); dispatchEvent(new Event('lockchange')); }; $('#oTest').onclick = () => { unlock(); beep(); }; }
+  // a change while something rings is heard at once, and silence means silence
+  const changed = () => { unlock(); dispatchEvent(new Event('lockchange')); if (mute()) { Track.stop(); quiet_(); } else if (Track.playing && ringT) Track.level(); else beep(); };
+  if (snd) { snd.value = opt.sound === 'none' ? 'none' : alarmOf(); vol.value = opt.vol; snd.onchange = () => { setOpt('sound', snd.value); changed(); }; vol.onchange = () => { setOpt('vol', +vol.value); changed(); }; $('#oTest').onclick = () => { unlock(); beep(); }; }
   const why = $('#lockWhy'); if (why) why.onclick = () => { const n = $('#lockNote'); n.hidden = !n.hidden; why.setAttribute('aria-expanded', !n.hidden); };
-  const lk = $('#lock'); if (lk) { lk.checked = opt['lock_' + lockKey] !== false; lk.onchange = () => { setOpt('lock_' + lockKey, lk.checked); dispatchEvent(new Event('lockchange')); }; }
+  const lk = $('#lock'); if (lk) { lk.checked = opt['lock_' + lockKey] !== false; lk.onchange = () => { setOpt('lock_' + lockKey, lk.checked); if (!lk.checked) Track.stop(); dispatchEvent(new Event('lockchange')); }; }
   const th = $('#oTheme'); if (th) { th.value = opt.theme || 'auto'; th.onchange = () => { setOpt('theme', th.value); document.documentElement.dataset.theme = th.value; }; }
   if (h) { h.value = opt.h12 ? '12' : '24'; h.onchange = () => { setOpt('h12', h.value === '12'); location.reload(); }; }
 }
@@ -59,24 +61,24 @@ const PAGES = {
     const fresh = (dur, name = '') => ({ id: Date.now() + Math.random(), dur, left: dur, end: 0, rang: false, name });
     let ts = store.get('timers', null);
     if (!Array.isArray(ts) || !ts.length) ts = [fresh(300000)];
-    const q = Number(new URLSearchParams(location.hash.slice(1)).get('m'));
-    if (q > 0 && q < 1440) { const f = { ...fresh(q * 60000), quick: 1 }; if (!ts[0].end) ts[0] = f; else { if (ts.length > 9) ts.pop(); ts.unshift(f); } history.replaceState(null, '', location.pathname); }
-    const auto = q > 0 && q < 1440 && ts[0]; if (auto) auto.end = Date.now() + auto.left;
+    let q1 = null; const q = Number(new URLSearchParams(location.hash.slice(1)).get('m'));
+    if (q > 0 && q < 1440) { const f = { ...fresh(q * 60000), quick: 1 }, o = ts[0]; if (!o.end && !o.rang && !(o.left < o.dur) && !o.name) ts[0] = f; else if (ts.length > 9) { f.full = 1; toast(S.tooMany); } else ts.unshift(f); q1 = f.full ? null : f; history.replaceState(null, '', location.pathname); }
+    const auto = q1; if (auto) auto.end = Date.now() + auto.left;
     const save = () => store.set('timers', ts), left = o => o.end ? o.end - Date.now() : o.left; if (auto) save();
     const label = o => o.rang ? S.stopSound : o.end ? S.pause : o.left < o.dur ? S.resume : S.start;
     const quiet = () => { if (!ts.some(o => o.rang)) hush(); }; let stopped = 0;
     const over = o => o.rang || (o.end && o.end <= Date.now());
     // One tap silences everything that rings. A quick timer that has done its job leaves the list if others are waiting.
-    const calmDown = () => { for (const o of ts.filter(over)) { o.rang = false; o.left = o.dur; o.end = 0; if (ts.length > 1 && (o.quick || ts.some(k => k.end))) { ts = ts.filter(k => k !== o); if (!o.quick) ts.push(o); } } stopped = Date.now(); hush(); save(); draw(); arm(); };
+    const calmDown = () => { for (const o of ts.filter(over)) { o.rang = false; o.left = o.dur; o.end = 0; if (ts.length > 1 && (o.quick || ts.some(k => k.end))) { ts = ts.filter(k => k !== o); if (!o.quick) ts.push(o); } } stopped = Date.now(); save(); hushAll(); draw(); arm(); };
     function toggle(o) {
-      unlock(); if (Date.now() - stopped < 600) return; // the second half of an impatient double tap must not start it again
+      unlock(); if (Date.now() - stopped < 600) { stopped = Date.now(); return; } // the second half of an impatient double tap must not start it again
       if (o.rang) return calmDown();
       if (o.end) { o.left = Math.max(0, left(o)); o.end = 0; }
       else if (o.left > 0) o.end = Date.now() + o.left;
       save(); draw(); arm();
     }
     const back = backing(); const arm = () => { const r = ts.filter(o => o.end); if (!r.length && ts.some(o => o.rang)) return back(false); const all = () => r.forEach(o => { if (o.end > Date.now()) { o.left = left(o); o.end = 0; } }); Track.arm([...(ts.some(o => o.rang) ? [{ at: Date.now(), clip: alarmOf(), times: RING }] : []), ...r.map(o => ({ at: o.end, clip: alarmOf(), times: RING }))], r.map(o => o.name || S.tabTimer).join(' · '), () => { all(); ts.some(over) ? calmDown() : (save(), draw(), arm()); }); back(ts.some(o => o.end) && !ts.some(o => o.rang), Math.min(...r.map(o => o.end))); };
-    addEventListener('lockchange', arm);
+    addEventListener('lockchange', arm); others('timers', () => { const v = store.get('timers', null); if (!Array.isArray(v) || !v.length) return; ts = v; if (!ts.some(over)) hush(); draw(); arm(); });
     function draw() {
       const m = ts[0], txt = clock(left(m));
       num(big, txt); big.classList.toggle('long', txt.length > 5); big.classList.toggle('ringing', m.rang);
@@ -98,7 +100,7 @@ const PAGES = {
     $('#reset').onclick = () => { const o = ts[0]; o.rang = false; o.end = 0; o.left = o.dur; quiet(); save(); draw(); arm(); };
     const read = () => ['#h', '#m', '#s'].reduce((a, k, i) => a + Math.max(0, Math.floor(+$(k).value || 0)) * [3600, 60, 1][i], 0) * 1000;
     const fail = m => { $('#err').textContent = m || ''; $('#err').hidden = !m; };
-    document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { ts[0] = fresh(b.dataset.min * 60000); quiet(); save(); toggle(ts[0]); stage.scrollIntoView({ block: 'start' }); });
+    document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { const o = ts[0], f = fresh(b.dataset.min * 60000); if (o.name && !o.rang && (o.end || o.left < o.dur)) { if (ts.length > 9) return toast(S.tooMany); ts.unshift(f); } else ts[0] = f; quiet(); save(); toggle(ts[0]); stage.scrollIntoView({ block: 'start' }); });
     $('#set').onsubmit = e => {
       e.preventDefault(); const ms = read(); if (ms < 1000 || ms > 359999000) return fail(S.badLen); fail();
       const o = fresh(ms, $('#name').value.trim());
@@ -141,15 +143,15 @@ const PAGES = {
       [...$('#dots').children].forEach((d, i) => d.classList.toggle('on', i < (st.k === 'l' ? 4 : st.n % 4)));
       setTitle(st.end && c, names[st.k], BASE); wake(!!st.end);
     }
-    let stopped = 0; const quiet = () => { hush(); ringing = false; stopped = Date.now(); draw(); arm(); }; $('.stage').addEventListener('click', e => { if (ringing && !e.target.closest('button')) quiet(); });
-    $('#go').onclick = () => { unlock(); if (Date.now() - stopped < 600) return; if (ringing) return quiet(); if (st.end) { st.left = Math.max(0, left()); st.end = 0; } else st.end = Date.now() + st.left; save(); draw(); arm(); };
+    let stopped = 0; const quiet = () => { hushAll(); ringing = false; stopped = Date.now(); draw(); arm(); }; others('hushed', () => { if (ringing) { hush(); ringing = false; draw(); arm(); } }); others('focus', () => { const v = store.get('focus', null); if (v && 'fbl'.includes(v.k)) { st = v; days = store.get('focusDays', {}); hist(); draw(); arm(); } }); $('.stage').addEventListener('click', e => { if (ringing && !e.target.closest('button')) quiet(); });
+    $('#go').onclick = () => { unlock(); if (Date.now() - stopped < 600) { stopped = Date.now(); return; } if (ringing) return quiet(); if (st.end) { st.left = Math.max(0, left()); st.end = 0; } else st.end = Date.now() + st.left; save(); draw(); arm(); };
     const arm = () => { if (!st.end && ringing) return; Track.arm(st.end ? [{ at: st.end, clip: alarmOf(), times: RING }] : [], names[st.k], () => { if (st.end) { st.left = Math.max(0, left()); st.end = 0; } hush(); ringing = false; save(); draw(); arm(); }); }; addEventListener('lockchange', arm);
     $('#skip').onclick = () => { hush(); ringing = false; phase(st.k === 'f' ? 'b' : 'f'); save(); draw(); arm(); };
     for (const k of 'fbl') { const i = $('#c' + k); i.value = cfg[k]; i.onchange = () => { const v = Math.round(+i.value); if (!(v >= 1 && v <= 180)) { i.value = cfg[k]; return toast(S.bad180); } const same = st.k === k && !st.end && st.left === st.dur; cfg[k] = i.value = v; store.set('focusCfg', cfg); if (same) phase(k); save(); draw(); }; }
     $('#wipe').onclick = () => { if (confirm(S.wipeQ)) { days = {}; store.set('focusDays', days); hist(); } };
     { const n = store.get('focusTask', ''), box = $('#task'); if (typeof n === 'string' && n) { box.firstElementChild.textContent = n; box.hidden = false; box.lastElementChild.setAttribute('aria-label', t('remove', n)); box.lastElementChild.onclick = () => { store.set('focusTask', ''); box.hidden = true; }; } }
     mixUI(); fullscreen($('.stage'), $('#full')); hist();
-    ticker(() => { if (st.end && st.end <= Date.now()) { const old = rangLocked(st.end); finish(st.end); ringing = true; if (!old) ring(); } draw(); }, 200); arm();
+    ticker(() => { if (st.end && st.end <= Date.now()) { const seen = st.seen === st.end, old = seen || rangLocked(st.end); finish(st.end); ringing = !seen; if (!old) ring(); } draw(); }, 200); arm();
   },
 
   alarm() {
@@ -178,7 +180,8 @@ const PAGES = {
       as.push({ h, m, name: $('#name').value.trim(), at: nextAt(h, m, Date.now()) }); $('#name').value = ''; save(); rows(); draw(); arm(); $('.stage').scrollIntoView({ block: 'start' });
     };
     const arm = () => { const r = as.filter(a => a.at); if (ringing) return; Track.arm(r.map(a => ({ at: a.at, clip: alarmOf(), times: RING })), S.tabAlarm + ' · ' + r.map(a => a.name || ftime(a.at, HERE)).join(' · '), () => { if (ringing) end(false); }); }; addEventListener('lockchange', arm);
-    const end = snooze => { hush(); if (ringing && snooze) ringing.at = Date.now() + 300000; ringing = null; save(); rows(); draw(); arm(); };
+    others('hushed', () => { if (ringing) { hush(); ringing = null; draw(); arm(); } }); others('alarms', () => { const v = store.get('alarms', []); if (Array.isArray(v)) { as = v; rows(); draw(); arm(); } });
+    const end = snooze => { hushAll(); if (ringing && snooze) ringing.at = Date.now() + 300000; ringing = null; save(); rows(); draw(); arm(); };
     $('#stop').onclick = () => end(false); $('#snooze').onclick = () => end(true);
     const soon = new Date(Date.now() + 36e5); $('#tm').value = pad(soon.getHours()) + ':00';
     rows(); fullscreen($('.stage'), $('#full'));
@@ -207,6 +210,9 @@ const PAGES = {
     const fill = () => { for (const k of 'wrn') $('#c' + k).value = cfg[k]; };
     for (const k of 'wrn') $('#c' + k).onchange = e => { const v = Math.round(+e.target.value), min = k === 'r' ? 0 : 1, max = k === 'n' ? 99 : 3600; if (v >= min && v <= max && e.target.value !== '') { cfg[k] = v; store.set('workout', cfg); load(); arm(); } else toast(min + '–' + max); fill(); };
     fill(); load(); fullscreen(stage, $('#full'));
+    // leaving in the middle pauses the workout; it waits half an hour to be picked up again
+    const plan = () => [cfg.w, cfg.r, cfg.n].join('-'), park = () => { const l = end ? Math.max(0, end - Date.now()) : left; store.set('woNow', !done && (i || l < steps[0][1] * 1000) ? { p: plan(), i, l, t: Date.now() } : null); };
+    { const v = store.get('woNow', null); if (v && v.p === plan() && Date.now() - v.t < 18e5 && steps[v.i] && v.l > 0) { i = v.i; left = v.l; draw(); } store.set('woNow', null); } LIFE.on.push(park); addEventListener('pagehide', park);
     ticker(() => {
       if (!end) return;
       while (end && end <= Date.now()) { if (++i >= steps.length) { i = steps.length - 1; end = 0; done = true; back(false); if (!Track.playing) beep(); buzz([300, 100, 300]); } else { end += steps[i][1] * 1000; beeped = 99; if (end > Date.now()) { if (!Track.playing) beep(); buzz(200); } } }
@@ -297,7 +303,7 @@ const PAGES = {
 };
 
 // language menu, and a gentle offer when the browser speaks another of our languages
-const langSel = $('#lang'); langSel.value = LANG;
+const langSel = $('#lang'); langSel.value = LANG; addEventListener('pageshow', () => { langSel.value = LANG; });
 const goLang = l => { store.set('lang', l); location.href = document.querySelector(`link[hreflang="${l}"]`).href.replace(/^https?:\/\/[^/]+/, '') + location.hash; };
 langSel.onchange = () => goLang(langSel.value);
 {
@@ -311,7 +317,7 @@ shell();
 // a finger only counts as permission for sound once it lifts, so pointerdown alone is too early on phones
 for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, unlock, { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') unlock(); });
-options(); backupUI(); (PAGES[document.body.dataset.page] || MORE[document.body.dataset.page])?.();
+options(); backupUI(); (PAGES[document.body.dataset.page] || MORE[document.body.dataset.page])?.(); watch();
 if (/^(home|relax|challenge|break|tasbih|wheel|workout)$/.test(document.body.dataset.page)) loadToys(); else setTimeout(loadToys, 4000);
 paintSky(); setInterval(paintSky, calm ? 1000 : 120); addEventListener('resize', paintSky);
 LIFE.on.push(() => { Track.stop(); hush(); wake(false); });

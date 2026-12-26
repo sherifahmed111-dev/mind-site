@@ -281,3 +281,10 @@ main .btn:not(.ghost),.ibar .btn,.offer .btn{box-shadow:inset 0 1px 0 #ffffff4d,
 @media (max-width:799px){@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.dock{background:none;border-top-color:transparent}.dock::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg);opacity:.86;border-top:1px solid var(--line)}.dock{-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}}
 .dock a{position:relative}.dock a[aria-current] svg{box-sizing:content-box;padding:4px 15px;margin:-4px 0;border-radius:99px;background:var(--soft);box-shadow:var(--edge),inset 0 0 0 1px var(--line)}}
 @media (prefers-contrast:more),(prefers-reduced-transparency:reduce){.dock::before{opacity:1}}
+
+/* time is up, seen from any page */
+.ringbar{position:fixed;left:12px;right:12px;bottom:18px;margin:auto;max-width:460px;z-index:8;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#c9466f,#8f1f58);box-shadow:inset 0 1px 0 #ffffff59,0 16px 34px -12px #000a}[dir=rtl] .ringbar{padding:10px 16px 10px 12px}.ringbar a{flex:1;min-width:0;color:inherit;text-decoration:none}.ringbar b,.ringbar small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ringbar b{font-weight:600}.ringbar small{font-size:14px}.ringbar .btn{flex:none;background:#fff;color:#7d184b;border-color:#fff;box-shadow:none}
+@media (max-width:799px){.ringbar{bottom:72px;bottom:calc(72px + env(safe-area-inset-bottom))}.typing .ringbar{bottom:12px}}
+.ingame .ibar{display:none!important}@media (max-height:680px){.ingame .dock{display:none}.ingame .stage p:not(#main),.ingame .stage h1{display:none}.arena{min-height:300px}}
+.chip{max-width:100%;min-width:0;overflow-wrap:anywhere}.ibar b{overflow-wrap:anywhere;hyphens:auto}@media (max-width:350px){.ibar img{display:none}.dock a{font-size:11px;letter-spacing:-.02em}.ibar b{font-size:14px;margin-inline-start:0}}
+@media print{.ringbar{display:none}}

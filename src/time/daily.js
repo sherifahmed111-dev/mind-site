@@ -69,7 +69,7 @@ Object.assign(MORE, {
     let day = dayKey(Date.now()), today = gameOf(day), cur = today, ranked = true, stop = null, playing = false, all = getChal(), last = null, T = []; const box = $('#arena'), main = $('#main'), rival = readRival(location.hash, day), chips = $('#free');
     const tell = v => say(main, v), best = () => all[day]?.[0];
     const show = () => {
-      const b = best(), v = ranked ? last ?? b : last; $('#cname').textContent = ranked ? t('chNo', fnum(chNumber(day))) + ' · ' + gname(cur) : gname(cur); box.hidden = !playing; $('#res').hidden = playing; $('#acts').hidden = playing; $('#go').textContent = v == null ? S.chGo : S.chAgain; $('.stage').classList.toggle('playing', playing);
+      const b = best(), v = ranked ? last ?? b : last; $('#cname').textContent = ranked ? t('chNo', fnum(chNumber(day))) + ' · ' + gname(cur) : gname(cur); box.hidden = !playing; $('#res').hidden = playing; $('#acts').hidden = playing; $('#go').textContent = v == null ? S.chGo : S.chAgain; $('.stage').classList.toggle('playing', playing); document.documentElement.classList.toggle('ingame', playing);
       if (playing) return;
       const sc = $('#score'); sc.hidden = v == null; $('#stars').hidden = v == null; if (v != null) { sc.textContent = gshow(cur, v); const n = starsOf(cur.low, cur.stars, v); $('#stars').textContent = '★'.repeat(n) + '☆'.repeat(3 - n); $('#stars').setAttribute('aria-label', n + ' / 3'); }
       tell(ranked && rival != null && (b == null || !beats(cur.low, b, rival)) ? t('chFriend', gshow(cur, rival)) : ranked && rival != null ? S.chWin : v == null ? S['cw' + nCap(cur.id).slice(1)] : ranked ? t('chBest', gshow(cur, b)) : S.chFreeT);
@@ -91,6 +91,7 @@ Object.assign(MORE, {
     const link = () => document.querySelector('link[rel=canonical]').href + '#d=' + day + '&s=' + best();
     $('#share').onclick = () => { const text = t('chMsg', gshow(today, best())); share(text, link()); };
     $('#img').onclick = () => { const b = best(), n = starsOf(today.low, today.stars, b); saveCard('mind-challenge.png', 20, t('chNo', fnum(chNumber(day))) + ' · ' + gname(today), gshow(today, b), '★'.repeat(n) + '☆'.repeat(3 - n), location.host, [t('chMsg', gshow(today, b)), link()]); };
+    addEventListener('hashchange', () => { if (/[#&]d=/.test(location.hash)) LIFE.go(location.href, true); });
     show(); ticker(() => { const k = dayKey(Date.now()); if (k !== day && !playing) { day = k; today = gameOf(k); if (ranked) { cur = today; last = null; } all = getChal(); show(); } say($('#next'), t('chNext', clock(toMidnight()))); $('#back').hidden = ranked; }, 1000);
   },
 
@@ -107,7 +108,9 @@ Object.assign(MORE, {
       $('#list').replaceChildren(...hits.slice(0, limit).map(d => card(d))); $('#older').hidden = hits.length <= limit;
     }
     $('#mood').replaceChildren(...MOODS.map((m, i) => { const b = el('button', { type: 'button', className: 'chip', textContent: m, onclick: () => { mood = mood === i + 1 ? 0 : i + 1; marks(); } }); b.setAttribute('aria-label', i + 1 + ' / 5'); return b; }));
-    at.max = today(); at.value = today(); load(); at.onchange = () => { if (Number.isNaN(toDay(at.value)) || at.value > today()) at.value = today(); load(); };
+    at.max = today(); at.value = today(); load(); let was = at.value;
+    // words written before the day was chosen go along to the chosen day
+    at.onchange = () => { if (Number.isNaN(toDay(at.value)) || at.value > today()) at.value = today(); const v = box.value.trim(), m = mood, mine = map[was], fresh = v && v !== (mine ? mine.t : ''); load(); was = at.value; if (fresh && !mine) { box.value = (box.value ? box.value + ' ' : '') + v; mood = mood || m; marks(); } }; at.onfocus = () => { was = at.value; };
     $('#set').onsubmit = e => { e.preventDefault(); const v = box.value.replace(/\s+/g, ' ').trim().slice(0, 300); if (!v) return need(box); map[at.value] = { t: v, m: mood }; save(); box.value = v; draw(); toast(S.dySaved + ' ✓'); buzz(20); };
     q.oninput = () => { limit = 60; draw(); }; $('#older').onclick = () => { limit += 120; draw(); };
     $('#asTxt').onclick = () => { const txt = Object.keys(map).sort().map(k => k + '  ' + (map[k].m ? MOODS[map[k].m - 1] + ' ' : '') + map[k].t).join('\n'), a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + txt], { type: 'text/plain' })), download: 'diary-' + today() + '.txt' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };

@@ -65,13 +65,15 @@ async function share(text, url) {
   if (navigator.share) { try { await navigator.share({ title: text.split('\n')[0], text, url }); return; } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; } }
   const q = encodeURIComponent, all = q(text + '\n' + url), phone = /Android|iP(hone|ad|od)|Mobile/i.test(navigator.userAgent);
   const to = [['WhatsApp', 'https://wa.me/?text=' + all, '#128c4b'], ...(phone ? [['Messenger', 'fb-messenger://share?link=' + q(url), '#0a6bdb']] : []), ['Telegram', `https://t.me/share/url?url=${q(url)}&text=${q(text)}`, '#1f7fb5'], ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + q(url), '#1762c4'], ['X', `https://twitter.com/intent/tweet?text=${q(text)}&url=${q(url)}`, '#17181c']];
-  const shut = popup(S.shareTo, el('p', { className: 'shtext', dir: 'auto', textContent: text }), el('div', { className: 'shto' }, ...to.map(([n, href, c]) => { const a = el('a', { className: 'btn', href, textContent: n, rel: 'noopener', onclick: () => shut() }); if (href.startsWith('http')) a.target = '_blank'; a.style.background = c; a.style.color = '#fff'; return a; })), el('button', { className: 'btn ghost', type: 'button', textContent: S.copyLink, onclick: () => { shut(); copy(text + '\n' + url, S.chCopied); } }));
+  const shut = popup(S.shareTo, el('p', { className: 'shtext', dir: 'auto', textContent: text }), el('div', { className: 'shto' }, ...to.map(([n, href, c]) => { const a = el('a', { className: 'btn', href, textContent: n, rel: 'noopener', onclick: () => shut(true) }); if (href.startsWith('http')) a.target = '_blank'; a.style.background = c; a.style.color = '#fff'; return a; })), el('button', { className: 'btn ghost', type: 'button', textContent: S.copyLink, onclick: () => { shut(); copy(text + '\n' + url, S.chCopied); } }));
 }
 // A small window from the bottom of the screen. It returns the function that closes it.
 function popup(title, ...body) {
-  const old = $('#shWin'); if (old) old.remove(); const from = document.activeElement, x = el('button', { className: 'x', type: 'button', textContent: '×' }), win = el('div', { className: 'sheet', id: 'shWin' }, el('div', { className: 'panel' }, el('div', { className: 'phead' }, el('h2', { textContent: title }), x), ...body));
-  const shut = () => { win.remove(); if (from) from.focus({ preventScroll: true }); }; x.setAttribute('aria-label', S.close); x.style.marginInlineStart = 'auto'; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-label', title);
-  x.onclick = shut; win.onclick = e => { if (e.target === win) shut(); };
+  const old = $('#shWin'); if (old) old.remove(); else try { history.replaceState({ ...history.state, y: scrollY }, ''); history.pushState({ sheet: 1 }, ''); } catch {} const from = document.activeElement, x = el('button', { className: 'x', type: 'button', textContent: '×' }), win = el('div', { className: 'sheet', id: 'shWin' }, el('div', { className: 'panel' }, el('div', { className: 'phead' }, el('h2', { textContent: title }), x), ...body));
+  // the phone's back button closes the window. A link that opens another app gets a moment before we step back
+  const gone = () => { removeEventListener('popstate', gone); win.remove(); if (from) from.focus({ preventScroll: true }); };
+  const shut = slow => { if (!win.isConnected) return; gone(); const back = () => { if (history.state && history.state.sheet && !$('#shWin') && $('#all').hidden) history.back(); }; slow === true ? LIFE.wait(back, 800) : back(); }; addEventListener('popstate', gone); x.setAttribute('aria-label', S.close); x.style.marginInlineStart = 'auto'; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-label', title);
+  x.onclick = () => shut(); win.onclick = e => { if (e.target === win) shut(); };
   win.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); return shut(); } if (e.key !== 'Tab') return; const f = [...win.querySelectorAll('a,button')], i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } };
   document.body.append(win); x.focus({ preventScroll: true }); return shut;
 }
@@ -87,20 +89,25 @@ function ticker(fn, ms) {
 }
 
 let ac, ringT, ringStop = 0;
-function unlock() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); if ($('#oSound')) loadAlarm(alarmOf()); } catch {} }
+// One more context outlives the page it was made on: a timer that ends while another tool is open must still be heard, and a phone lets a page make sound only from a tap.
+function bell() { try { const b = LIFE.keep.bell = LIFE.keep.bell || (LIFE.RawAC && new LIFE.RawAC()); if (b && b.state !== 'running') b.resume(); } catch {} }
+function unlock() { try { if (/^(timer|focus|alarm|break)$/.test(document.body.dataset.page)) bell(); if (!ac || ac === LIFE.keep.bell) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); if ($('#oSound')) loadAlarm(alarmOf()); } catch {} }
 // The alarm sounds are short recordings (tools/make_sounds.py). An open page plays the full-quality one.
 const ALARMS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'], PHRASE = 3096, bufs = LIFE.keep.bufs = LIFE.keep.bufs || {}; let playing;
 const mute = () => opt.vol <= 0 || opt.sound === 'none';
 const alarmOf = () => ALARMS.includes(opt.sound) ? opt.sound : 's1';
 const loadAlarm = k => bufs[k] = bufs[k] || fetch(`/assets/t/snd/hq-${k}.mp3`).then(r => { if (!r.ok) throw 0; return r; }).catch(() => fetch(`/assets/t/snd/hi-${k}.mp3`)).then(r => r.arrayBuffer()).then(b => new Promise((y, n) => ac.decodeAudioData(b, y, n))).catch(() => { delete bufs[k]; });
-function quiet_() { if (playing) { const p = playing; playing = null; try { p.g.gain.setTargetAtTime(0, ac.currentTime, .03); p.s.stop(ac.currentTime + .25); } catch {} } }
+function quiet_() { if (playing) { const p = playing; playing = null; try { const now = p.s.context.currentTime; p.g.gain.setTargetAtTime(0, now, .03); p.s.stop(now + .25); } catch {} } }
 function beep(count) {
   if (count === 1) return fx('tick', .8); if (!ac || mute()) return;
   loadAlarm(alarmOf()).then(b => { if (!b) return fx('sheet'); quiet_(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = opt.vol / 100; s.connect(g).connect(ac.destination); s.start(); playing = { s, g }; });
 }
 const buzz = p => { if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(p); } catch {} };
-function ring() { if (ringT) return; ringStop = Date.now() + 60000; const go = () => { if (Date.now() > ringStop) return hush(); if (!Track.playing) beep(); buzz([200, 100, 200]); }; go(); ringT = setInterval(go, PHRASE); }
+function ring() { ringStop = Date.now() + 60000; if (ringT) return; const go = () => { if (Date.now() > ringStop) return hush(); if (!Track.playing) beep(); buzz([200, 100, 200]); }; go(); ringT = setInterval(go, PHRASE); }
 function hush() { clearInterval(ringT); ringT = 0; quiet_(); }
+LIFE.on.push(hush);
+// the site may be open twice (a tab and the installed app): stopping the sound in one stops it in the other
+const hushAll = () => { hush(); store.set('hushed', Date.now()); }, others = (key, f) => addEventListener('storage', e => { if (e.key === 'time.' + key) f(); });
 
 let lock;
 async function wake(on) {

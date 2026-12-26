@@ -156,3 +156,7 @@ function holidayAt(rule, today) {
   };
   return [y0, y0 + 1].map(inYear).find(n => n >= today);
 }
+
+// ---- a break every so many minutes. Times are fixed from the start, so a missed one never shifts the rest.
+const BREAKMAX = 432e5; // stops by itself after 12 hours
+function breakState(start, every, now) { const step = every * 60000, k = Math.floor((now - start) / step), max = Math.floor(BREAKMAX / step); return { k: Math.min(k, max), over: now - start > BREAKMAX + 3e5, next: k < max ? start + (k + 1) * step : 0, since: k > 0 ? now - (start + Math.min(k, max) * step) : Infinity }; }

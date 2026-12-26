@@ -1,4 +1,4 @@
-const KEYS = ['opt', 'timers', 'sw', 'focus', 'focusCfg', 'focusDays', 'focusTask', 'alarms', 'workout', 'cities', 'meet', 'weekend', 'habits', 'tasks', 'wheel', 'mix', 'week1', 'lang', 'plan', 'notes', 'draft', 'tasbih', 'popped', 'toy', 'chal', 'diary', 'used', 'payday', 'until', 'land'];
+const KEYS = ['opt', 'timers', 'sw', 'focus', 'focusCfg', 'focusDays', 'focusTask', 'alarms', 'workout', 'cities', 'meet', 'weekend', 'habits', 'tasks', 'wheel', 'mix', 'week1', 'lang', 'plan', 'notes', 'draft', 'tasbih', 'popped', 'toy', 'chal', 'diary', 'used', 'payday', 'until', 'land', 'brk', 'brkN', 'brkEvery'];
 const arr = (k, ok) => { const v = store.get(k, []); return Array.isArray(v) ? v.filter(ok) : []; };
 const getHabits = () => arr('habits', h => h && typeof h.n === 'string' && h.d && typeof h.d === 'object');
 const getTasks = () => arr('tasks', x => x && typeof x.n === 'string');

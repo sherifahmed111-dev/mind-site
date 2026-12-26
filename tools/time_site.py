@@ -23,9 +23,9 @@ js = "(()=>{'use strict';\n" + rd("compat.js") + rd("lib.js") + rd("cities.js") 
 css = rd("app.css")
 INTL = json.loads(rd("intl.json"))
 VER = hashlib.sha256((js + css + rd("strings.txt") + rd("names.json") + rd("intl.json") + open(os.path.abspath(__file__), encoding="utf-8").read()).encode()).hexdigest()[:10]
-GROUPS = [("gDaily", ["day", "notes", "tasks", "habits", "diary", "tasbih"]), ("gFun", ["challenge", "relax", "sounds", "wheel"]), ("gTimers", ["timer", "focus", "workout", "alarm"]), ("gDates", ["until", "hijri", "calendar", "countdown", "world", "meeting", "age", "dates"])]
-ORDER = ["day", "challenge", "notes", "timer", "relax", "tasbih", "focus", "tasks", "habits", "diary", "sounds", "until", "hijri", "calendar", "countdown", "world", "wheel", "alarm", "workout", "meeting", "age", "dates"]
-SLUG = {"home": "", **{k: k + "/" for k in ORDER}, "world": "world-clock/", "hijri": "hijri-date/", "until": "days-until/", "about": "about/"}
+GROUPS = [("gDaily", ["day", "notes", "tasks", "habits", "diary", "tasbih"]), ("gFun", ["challenge", "relax", "sounds", "wheel"]), ("gTimers", ["timer", "focus", "break", "workout", "alarm"]), ("gDates", ["until", "hijri", "calendar", "countdown", "world", "meeting", "age", "dates"])]
+ORDER = ["day", "challenge", "notes", "timer", "relax", "tasbih", "focus", "break", "tasks", "habits", "diary", "sounds", "until", "hijri", "calendar", "countdown", "world", "wheel", "alarm", "workout", "meeting", "age", "dates"]
+SLUG = {"home": "", **{k: k + "/" for k in ORDER}, "world": "world-clock/", "hijri": "hijri-date/", "break": "break-timer/", "until": "days-until/", "about": "about/"}
 # Payment links for the support page. The page and its footer link exist only when at least one is set.
 SUPPORT = {k: os.environ.get("SUPPORT_" + k.upper(), v) for k, v in {"paypal": "", "gumroad": "", "instapay": ""}.items()}
 SUPPORT = {k: v for k, v in SUPPORT.items() if v.startswith("https://")}
@@ -51,12 +51,14 @@ ICON = {
  "wheel": '<circle cx="12" cy="13" r="8"/><path d="M12 13V5M12 13l7 4M12 13l-7 4M12 2.500v1"/>',
  "calendar": '<rect x="3.500" y="5" width="17" height="15" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
  "hijri": '<path d="M15.500 3.800a8.500 8.500 0 104.700 11.900A7 7 0 0115.500 3.800zM18.500 6l.6 1.500 1.600.2-1.200 1.100.3 1.600-1.300-.8-1.400.8.3-1.600-1.200-1.100 1.600-.2z"/>',
+ "break": '<path d="M5 9h11v6a4.500 4.500 0 01-4.500 4.500h-2A4.500 4.500 0 015 15zM16 10.500h1.500a2.500 2.500 0 010 5H16M8 6c0-1.200 1.200-1.200 1.200-2.500M12 6c0-1.200 1.200-1.200 1.200-2.500"/>',
  "until": '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M8 3v4M16 3v4M12 10v4l2.500 1.500M8.500 10.500h.01M8.500 16h.01"/>',
  "home": '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 01-1.500 1.500h-13A1.500 1.500 0 014 19zM9.500 20.500v-6h5v6"/>',
  "all": '<rect x="4" y="4" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="2"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="2"/>',
  "dates": '<path d="M4 12h16M7 8.500L3.500 12 7 15.500M17 8.500l3.500 3.500-3.500 3.500"/>'}
 GCLS = {t: "g" + str(i + 1) for i, (_, ts) in enumerate(GROUPS) for t in ts}
 COLORS = lambda s: '<div class="dots2">' + "".join(f'<button class="clr c-{c}" type="button" data-clr="{c}" aria-pressed="false"><i></i>{s["cl" + cap(c)]}</button>' for c in ("sky", "pink", "lav", "mint", "sun")) + "</div>"
+OG = ["home", "challenge", "relax", "until", "hijri", "break", "timer", "focus", "diary", "sounds", "wheel", "countdown", "meeting"]
 cap = lambda k: k[0].upper() + k[1:]
 pre = lambda L: "/" if L == "ar" else f"/{L}/"
 
@@ -148,6 +150,10 @@ def body(k, L):
     if k == "relax":
         toys = "".join(f'<button class="chip" type="button" data-toy="{t}">{s["toy" + cap(t)]}</button>' for t in ("pop", "glitter", "strum", "slime", "balloon", "smash", "spin", "funny", "breathe"))
         return stage(f'<h1>{s["tabRelax"]}</h1><p id="main">{s["dRelax"]}</p><div class="toybox"><canvas id="toy" role="img" tabindex="0"></canvas><button id="sndStart" type="button" hidden><span class="btn">{s["sndStart"]}</span></button></div>{row(full)}{lst}').replace('class="stage"', 'class="stage play"') + "<main>" + sec("", f'<div class="chips" id="toys">{toys}</div><ul class="nowlist" style="margin-top:14px"><li class="nrow"><a href="{p}challenge/"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON["challenge"]}</svg><span><b>{s["tabChallenge"]}</b><small>{s["dChallenge"]}</small></span></a></li></ul>') + lock + sec("", f'<label>{s["volume"]}<input id="fxVol" type="range" min="0" max="100" step="5"></label><p class="note">{s["relaxNote"]}</p>') + "</main>"
+    if k == "break":
+        ev = "".join(f'<button class="chip" type="button" data-every="{m}">{mins(m)}</button>' for m in (30, 45, 60, 90, 120))
+        B = lambda i, x, g="": f'<button class="btn{g}" id="{i}" type="button">{x}</button>'
+        return stage(f'<h1>{s["tabBreak"]}</h1>{big("big", "60:00")}<p id="main" role="status">{s["dBreak"]}</p><div class="toybox" id="toybox" hidden><canvas id="toy" role="img" tabindex="0"></canvas></div>' + row(B("go", s["start"]), B("playNow", s["bkPlay"], " ghost"), B("skip", s["bkSkip"], " ghost").replace("<button", "<button hidden"), B("other", s["bkOther"], " ghost").replace("<button", "<button hidden"), B("quit", s["stop"], " ghost").replace("<button", "<button hidden")) + f'{lst}<p id="count" hidden></p>').replace('class="stage"', 'class="stage play brk"') + "<main>" + sec(s["bkEvery"], f'<div class="chips" id="every">{ev}</div><p class="note">{s["bkNote"]}</p>') + lock + opts(a=True) + "</main>"
     if k == "challenge":
         free = "".join(f'<button class="chip" type="button" data-g="{g}">{s["cg" + cap(g)]}</button>' for g in ("pop", "order", "odd", "balloon", "tune", "catch", "feel"))
         return stage(f'<h1 id="cname">{s["tabChallenge"]}</h1><div id="res"><p id="score" dir="auto" hidden></p><p id="stars" hidden></p></div><p id="main" role="status">{s["dChallenge"]}</p><div class="arena" id="arena" hidden></div><div id="acts"><p id="streak"></p><div class="row mid"><button class="btn" id="go" type="button">{s["chGo"]}</button><button class="btn" id="share" type="button" hidden>{s["chShare"]}</button><button class="btn ghost" id="img" type="button" hidden>{s["saveImg"]}</button></div><p class="num2" id="next">&nbsp;</p></div><button class="btn ghost" id="quit" type="button">{s["stop"]}</button>').replace('class="stage"', 'class="stage play chal"') + "<main>" + sec(s["chFree"], f'<div class="chips" id="free">{free}</div><p class="note">{s["chFreeT"]}</p><button class="btn" id="back" type="button" style="margin-top:12px" hidden>{s["tabChallenge"]}</button>') + backup + "</main>"
@@ -199,7 +205,7 @@ def page(k, L):
 <meta http-equiv="Content-Security-Policy" content="{CSP}"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{e(ti)}</title><meta name="description" content="{e(de)}">
 <link rel="canonical" href="{url(L)}">{alt}<link rel="alternate" hreflang="x-default" href="{url("en")}">
-<meta property="og:title" content="{e(ti)}"><meta property="og:description" content="{e(de)}"><meta property="og:url" content="{url(L)}"><meta property="og:type" content="website"><meta property="og:image" content="{SITE}/assets/t/icon-512.png">
+<meta property="og:title" content="{e(ti)}"><meta property="og:description" content="{e(de)}"><meta property="og:url" content="{url(L)}"><meta property="og:type" content="website"><meta property="og:image" content="{SITE}/assets/t/og/{L}-{k if k in OG else "home"}.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{e(ti)}"><meta property="og:site_name" content="Mind"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1565ac"><link rel="manifest" href="/assets/t/{L}.webmanifest"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/assets/t/icon-192.png" type="image/png" sizes="192x192"><link rel="icon" href="/assets/t/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" sizes="180x180" href="/assets/t/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mind"><meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="/assets/t/v/{VER}/app.css"><script src="/assets/t/v/{VER}/lang-{L}.js"></script>
 {SITENAME if k == "home" else ""}</head><body data-page="{k}">

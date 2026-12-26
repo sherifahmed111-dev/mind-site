@@ -84,3 +84,39 @@ function heroPlay() {
   for (const b of all) b.onclick = () => { if (b.classList.contains('off')) return; b.classList.add('off'); fx('pop', .3 + n * .1); buzz(12); store.set('popped', (Math.floor(+store.get('popped', 0)) || 0) + 1); if (!calm) for (let i = 0; i < 8; i++) { const c = el('i', { className: 'conf' }), a = i / 8 * 6.283, r = b.getBoundingClientRect(), s = b.offsetParent.getBoundingClientRect(); c.style.cssText = `background:${HUES[(i + n) % 7]};width:7px;height:7px;border-radius:50%;left:${r.left - s.left + r.width / 2}px;top:${r.top - s.top + r.height / 2}px`; b.offsetParent.append(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * 46}px,${Math.sin(a) * 46}px)`, opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = () => c.remove(); } if (++n === all.length) { n = 0; fx('sheet'); setTimeout(() => all.forEach(x => x.classList.remove('off')), 1600); } };
   const rail = $('#rail'), first = GULF.includes(MYLAND) ? ['until', 'hijri', 'challenge'] : AR ? ['challenge', 'until', 'relax'] : ['relax', 'challenge', 'until']; for (const k of first.reverse()) { const c = $(`[data-card="${k}"]`, rail); if (c) rail.prepend(c); } rail.scrollLeft = 0;
 }
+
+// ---- a break every hour: rings on time (also with the screen locked), offers one minute with a toy, then sends you back
+Object.assign(MORE, {
+  break() {
+    const EVERY = [30, 45, 60, 90, 120], WAIT = 3e5, clean = v => v && typeof v === 'object' && Number.isFinite(v.start) && v.start <= Date.now() && EVERY.includes(v.every) ? { done: 0, ...v } : null;
+    let st = clean(store.get('brk', null)), every = EVERY.includes(+store.get('brkEvery', 60)) ? +store.get('brkEvery', 60) : 60, play = 0, box = null, toy = '', rang = st ? breakState(st.start, st.every, Date.now()).k : 0, msg = '', msgT; const main = $('#main'), chips = $('#every');
+    const save = () => store.set('brk', st), counts = () => { const v = store.get('brkN', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+    const off = () => { st = null; save(); Track.stop(); hush(); wake(false); draw(); };
+    const arm = () => {
+      if (!st) return Track.stop(); const now = Date.now(), ev = []; for (let k = breakState(st.start, st.every, now).k + 1, at; (at = st.start + k * st.every * 60000) <= st.start + BREAKMAX; k++) ev.push({ at, clip: opt.sound, times: 4 });
+      Track.arm(ev, S.tabBreak, off, null);
+    };
+    addEventListener('lockchange', arm);
+    const TOY = ['pop', 'glitter', 'strum', 'slime', 'balloon', 'smash', 'spin', 'funny'];
+    const useToy = () => { const rest = TOY.filter(k => k !== toy); toy = rest[Math.floor(Math.random() * rest.length)]; $('#toybox').hidden = false; if (!box) box = toys($('#toy'), () => { store.set('popped', (Math.floor(+store.get('popped', 0)) || 0) + 1); }); box.use(toy); $('#toy').setAttribute('aria-label', S['h' + nCap(toy).slice(1)]); };
+    const seen = () => { if (st) { st.done = breakState(st.start, st.every, Date.now()).k; save(); } hush(); };
+    const begin = () => { unlock(); seen(); play = Date.now() + 60000; useToy(); draw(); $('.stage').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); };
+    const finish = () => { play = 0; $('#toybox').hidden = true; const c = counts(), k = dayKey(Date.now()); c[k] = (c[k] || 0) + 1; store.set('brkN', Object.fromEntries(Object.entries(c).slice(-60))); msg = S.bkBack; clearTimeout(msgT); msgT = setTimeout(() => { msg = ''; draw(); }, 8000); fx('sheet'); buzz(40); draw(); };
+    function draw() {
+      const now = Date.now(), b = st && breakState(st.start, st.every, now); if (b && b.over) return off();
+      const due = b && !play && b.k > (st.done || 0) && b.since < WAIT, left = play ? play - now : b && b.next ? b.next - now : (st ? st.every : every) * 60000, txt = clock(left);
+      num($('#big'), txt); $('#big').classList.toggle('long', txt.length > 5); $('#big').classList.toggle('ringing', !!due); $('.stage').classList.toggle('playing', !!play);
+      say(main, play ? S['h' + nCap(toy).slice(1)] : due ? S.bkNow : msg || (b ? b.next ? t('bkNext', ftime(b.next, HERE)) : S.bkNote : S.dBreak));
+      $('#go').hidden = !!play || !!due; say($('#go'), st ? S.stop : S.start); $('#playNow').hidden = !!play; $('#playNow').classList.toggle('ghost', !due); $('#skip').hidden = !due; $('#other').hidden = $('#quit').hidden = !play;
+      const n = counts()[dayKey(now)] || 0; $('#count').hidden = !n; say($('#count'), t('bkCount', fnum(n))); for (const c of chips.children) c.setAttribute('aria-pressed', +c.dataset.every === (st ? st.every : every));
+      skyHour = due || play ? 17.6 : b && b.next ? dayOf(1 - left / (st.every * 60000)) : null; setTitle(due ? S.bkNow : st && txt, S.tabBreak, BASE); wake(!!st);
+    }
+    $('#go').onclick = () => { unlock(); msg = ''; if (st) return off(); st = { start: Date.now(), every, done: 0 }; rang = 0; save(); keepData(); arm(); draw(); };
+    $('#playNow').onclick = begin; $('#other').onclick = useToy; $('#quit').onclick = finish; $('#skip').onclick = () => { seen(); draw(); };
+    for (const c of chips.children) c.onclick = () => { every = +c.dataset.every; store.set('brkEvery', every); if (st) { st = { start: Date.now(), every, done: 0 }; rang = 0; save(); arm(); } draw(); };
+    ticker(() => {
+      if (st) { const b = breakState(st.start, st.every, Date.now()); if (b.k > rang) { rang = b.k; if (b.since < 65000 && !play) { if (!Track.playing) { beep(); setTimeout(beep, 1500); } buzz([200, 100, 200]); } } }
+      if (play && Date.now() >= play) finish(); else draw();
+    }, 250); arm(); draw();
+  }
+});

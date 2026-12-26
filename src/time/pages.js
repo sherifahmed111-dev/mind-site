@@ -37,6 +37,7 @@ const PAGES = {
       { const tb = getTasbih(); if (tb.all) live('tasbih', t('todayN', fnum(tb.d[dk] || 0))); const pn = +store.get('popped', 0); if (pn > 0) live('relax', t('poppedN', fnum(pn))); }
       { const c = getChal()[dk], g = gameOf(dk); live('challenge', c ? t('chBest', gshow(g, c[0])) : gname(g)); const di = getDiary(), n = Object.keys(di).length; live('diary', di[dk] ? S.dyDone : n ? fnum(n) + ' ' + S.dyN : S.dDiary); }
       { const h = toHijri(nowDay()), u = untilList(), e = u.find(x => x.id === store.get('until', 'pay')) || u[0], n = e.at(nowDay()) - nowDay(); if (h) live('hijri', hjText(h)); live('until', e.name + ' · ' + (n ? unit(n, 'day') : S.unNow)); }
+      { const v = store.get('brk', null), b = v && Number.isFinite(v.start) && v.every > 0 && breakState(v.start, v.every, now); live('break', b && b.next && !b.over ? t('bkNext', ftime(b.next, HERE)) : S.dBreak); }
       live('workout', w.w + ' / ' + w.r + ' × ' + w.n);
       const names = store.get('cities', null) || FIRST, list = names.map(n => CITIES.find(c => c.en === n)).filter(c => c && c.z !== HERE).slice(0, 2);
       live('world', list.map(c => cityName(c) + ' ' + ftime(now, c.z)).join(' · '));

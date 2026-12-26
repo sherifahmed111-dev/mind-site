@@ -1,7 +1,7 @@
 // node tests/time.test.mjs  — compares our time maths with Python's zoneinfo (an independent implementation).
 import { readFileSync } from 'fs'; import { execFileSync } from 'child_process'; import assert from 'assert';
 const src = n => readFileSync(new URL('../src/time/' + n, import.meta.url), 'utf8');
-const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow,flow,trackPlan,chNumber,seeded,shuffled,beats,starsOf,readRival,lookBack,toHijri,fromHijri,nextPay,nextDow,yearly,blackFriday,HJ0,HJYEARS,HOLS,holidayAt}')();
+const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow,flow,trackPlan,chNumber,seeded,shuffled,beats,starsOf,readRival,lookBack,toHijri,fromHijri,nextPay,nextDow,yearly,blackFriday,HJ0,HJYEARS,HOLS,holidayAt,breakState}')();
 const zones = [...new Set(L.CITIES.map(c => c.z))];
 const py = `
 import json,sys,random
@@ -84,4 +84,5 @@ assert.equal(L.readRival('#d=2026-12-26&s=12.34', '2026-12-26'), 12.34); for (co
   for (const [c, id, d] of [['Egypt', 'cop', '2027-01-07'], ['Egypt', 'jan25', '2027-01-25'], ['Egypt', 'fitr', '2027-03-09'], ['Egypt', 'sham', '2027-05-03'], ['Egypt', 'araf', '2027-05-15'], ['Egypt', 'adha', '2027-05-16'], ['Egypt', 'hny', '2027-06-06'], ['Egypt', 'mawlid', '2027-08-14'], ['Egypt', 'oct6', '2027-10-06'], ['United States', 'mlk', '2027-01-18'], ['United States', 'mem', '2027-05-31'], ['United States', 'thx', '2027-11-25'], ['United Kingdom', 'gf', '2027-03-26'], ['United Kingdom', 'sum', '2027-08-30'], ['Canada', 'vic', '2027-05-24'], ['France', 'whit', '2027-05-17'], ['Portugal', 'corp', '2027-05-27'], ['Mexico', 'juar', '2027-03-15'], ['Qatar', 'sport', '2027-02-09']]) assert.equal(on(c, id, '2027-01-01'), d, c + id);
   for (const [y, d] of [[2026, '04-13'], [2028, '04-17'], [2029, '04-09'], [2030, '04-29']]) assert.equal(on('Egypt', 'sham', y + '-01-01'), y + '-' + d);
   for (const c in L.HOLS) for (const [id, r] of L.HOLS[c]) for (let n = D('2026-01-01'); n < D('2030-01-01'); n += 41) { const h = L.holidayAt(r, n); assert.ok(h >= n && h <= n + 401, c + id + F(n)); } }
+{ const H = 36e5, b = (e, n) => L.breakState(0, e, n); assert.deepEqual([b(60, 10).k, b(60, 10).next], [0, H]); assert.deepEqual([b(60, H).k, b(60, H).since, b(60, H).next], [1, 0, 2 * H]); assert.equal(b(60, 12 * H).next, 0); assert.equal(b(90, 12 * H - 1).next, 12 * H); assert.ok(!b(60, 12 * H + 1e5).over && b(60, 12 * H + 4e5).over); }
 assert.deepEqual(bad, {}); console.log('all passed');

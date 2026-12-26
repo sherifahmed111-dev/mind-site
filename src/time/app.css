@@ -238,3 +238,5 @@ body{padding-bottom:62px;padding-bottom:calc(62px + env(safe-area-inset-bottom))
 .steps{margin:0 0 18px;padding-inline-start:24px}.steps li{margin-bottom:10px;font-size:17px;line-height:1.65}#instWin .btn{width:100%}
 .ibar{display:none;align-items:center;padding:8px 12px 8px 16px;background:var(--soft);border-bottom:1px solid var(--line)}[dir=rtl] .ibar{padding:8px 16px 8px 12px}[data-inst="1"] .ibar{display:flex}.offer~.ibar{display:none!important}.ibar img{flex:none;border-radius:10px}.ibar b{flex:1;min-width:0;font-weight:600;font-size:15px;line-height:1.35;margin:0 10px}.ibar .btn{flex:none;padding:8px 18px}.ibar .x{flex:none;margin-inline-start:2px}@media print{.ibar{display:none!important}}
 .inst2{display:none}[data-inst="2"] .inst2{display:flex;background:var(--accent);border-color:var(--accent)}.inst2 svg{stroke:var(--on)}@media (max-width:359px){.inst2{display:none!important}}@media (max-width:399px){[data-inst="2"] .top select{max-width:98px}[data-inst="2"] .top .bar{gap:7px}}
+/* hourly break */
+.brk .big{margin-bottom:0}.brk.playing .big{font-size:44px}.brk #count{margin-top:12px;font-size:14.5px}.brk.playing #main{min-height:0}

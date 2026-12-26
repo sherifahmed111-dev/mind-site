@@ -67,16 +67,18 @@ function install() {
   const app = matchMedia('(display-mode:standalone)').matches || navigator.standalone, b = $('#install'); let ask; if (app) return;
   // The steps open in a window of their own, so they are seen from whichever button was pressed.
   const how = () => {
-    const old = $('#instWin'); if (old) old.remove(); const from = document.activeElement, text = inside ? S.inApp : ios ? S.inIos : S.inMenu, pic = el('div', { className: 'instpic' }), x = el('button', { className: 'x', type: 'button', textContent: '×' }), ok = el('button', { className: 'btn', type: 'button', textContent: inside ? S.inCopy : S.close });
-    const plus = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/></svg>', share = '<svg viewBox="0 0 24 24"><path d="M12 15V3.500M8 7l4-3.800L16 7M7.500 10.500H6A1.500 1.500 0 004.500 12v7A1.500 1.500 0 006 20.500h12a1.500 1.500 0 001.500-1.500v-7a1.500 1.500 0 00-1.500-1.500h-1.500"/></svg>', menu = '<svg viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.500"/></svg>';
-    pic.innerHTML = inside ? '' : (ios ? share : menu) + '<b>' + (AR ? '←' : '→') + '</b>' + plus; pic.hidden = inside; x.setAttribute('aria-label', S.close);
-    const win = el('div', { className: 'sheet', id: 'instWin' }, el('div', { className: 'panel' }, el('div', { className: 'phead' }, el('h2', { textContent: S.inTitle }), x), pic, el('ol', { className: 'steps' }, ...(text.match(/[^.]+\.?/g) || [text]).map(v => v.trim()).filter(Boolean).map(v => el('li', { textContent: v }))), ok));
-    const shut = () => { win.remove(); if (from) from.focus({ preventScroll: true }); }; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-label', S.inTitle);
-    x.onclick = shut; ok.onclick = () => { if (inside) copy($('.brand').href); shut(); }; win.onclick = e => { if (e.target === win) shut(); }; win.onkeydown = e => { if (e.key === 'Escape') shut(); }; document.body.append(win); ok.focus({ preventScroll: true });
+    const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>', DOTS = svg('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.500"/>'), MENU = svg('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.500"/>'), SHARE = svg('<path d="M12 15V3.500M8 7l4-3.800L16 7M7.500 10.500H6A1.500 1.500 0 004.500 12v7A1.500 1.500 0 006 20.500h12a1.500 1.500 0 001.500-1.500v-7a1.500 1.500 0 00-1.500-1.500h-1.500"/>'), PLUS = svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>'), OK = svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>');
+    const safari = +(/Version\/(\d+)/.exec(ua) || [])[1] || 0, chromeIos = /CriOS|FxiOS|EdgiOS/.test(ua);
+    // From Safari 26 the share button sits behind the three dots
+    const steps = !ios ? [[MENU, S.inBr], [PLUS, S.inAnd], [OK, S.inGo]] : [...(safari >= 26 && !chromeIos ? [[DOTS, S.inDots]] : []), [SHARE, S.inShare], [PLUS, S.inHome], [OK, S.inAdd]];
+    const link = $('.brand').href, bare = link.replace(/^https?:\/\//, ''), note = el('p', { className: 'note', textContent: inside ? S.inApp : ios ? S.inIos : S.inMenu });
+    const list = el('ol', { className: 'inst' }, ...steps.map(([pic, text]) => { const i = el('span', { className: 'ic' }), li = el('li', {}, i, el('b', { textContent: text })); i.innerHTML = pic; return li; }));
+    const app = el('div', { className: 'instapp' }, el('img', { src: '/assets/t/icon-192.png', width: 60, height: 60, alt: '' }), el('p', { textContent: S.inText }));
+    const shut = popup(S.inTitle, app, ...(inside ? [note, el('a', { className: 'btn', textContent: S.inOpen, href: ios ? 'x-safari-' + link : `intent://${bare}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(link)};end` }), el('button', { className: 'btn ghost', type: 'button', textContent: S.inCopy, onclick: () => { copy(link); shut(); } })] : [list, note]));
   };
   const go = async () => { if (ask) { const p = ask; ask = null; p.prompt(); try { const r = await p.userChoice; if (r.outcome === 'accepted') hide(); } catch {} } else how(); };
   const bar = v => { document.documentElement.dataset.inst = v; }, hide = () => { b.hidden = true; bar(''); };
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; bar(later() ? '2' : '1'); }); addEventListener('appinstalled', hide);
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; bar(later() ? '2' : '1'); }); addEventListener('appinstalled', () => { hide(); const w = $('#shWin'); if (w) w.remove(); toast(S.inDone, 5000); });
   const later = () => { try { return !!sessionStorage.instX; } catch { return false; } }; if (phone) b.hidden = false;
   b.onclick = $('#instGo').onclick = $('#instTop').onclick = go; $('#instX').onclick = () => { try { sessionStorage.instX = 1; } catch {} bar('2'); };
 }

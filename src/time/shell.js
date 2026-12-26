@@ -72,8 +72,8 @@ function install() {
   const go = async () => { if (ask) { const p = ask; ask = null; p.prompt(); try { const r = await p.userChoice; if (r.outcome === 'accepted') hide(); } catch {} } else how(); };
   const bar = v => { document.documentElement.dataset.inst = v; }, hide = () => { b.hidden = true; bar(''); };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; bar(later() ? '2' : '1'); }); addEventListener('appinstalled', hide);
-  const later = () => Date.now() - store.get('instBar', 0) < 14 * 864e5; if (phone) b.hidden = false;
-  b.onclick = $('#instGo').onclick = $('#instTop').onclick = go; $('#instX').onclick = () => { store.set('instBar', Date.now()); bar('2'); };
+  const later = () => { try { return !!sessionStorage.instX; } catch { return false; } }; if (phone) b.hidden = false;
+  b.onclick = $('#instGo').onclick = $('#instTop').onclick = go; $('#instX').onclick = () => { try { sessionStorage.instX = 1; } catch {} bar('2'); };
 }
 // Home: a few bubbles float over the sky and can be popped; the cards start with what this visitor most likely wants.
 function heroPlay() {

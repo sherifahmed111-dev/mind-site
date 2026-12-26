@@ -132,3 +132,27 @@ function nextPay(today, rule) {
 }
 const nextDow = w => today => today + (w - dow(today) + 7) % 7;
 const blackFriday = today => { const f = y => { const n = Date.UTC(y, 10, 1) / 864e5; return n + (4 - dow(n) + 7) % 7 + 22; }, y = ymdOf(today)[0]; return f(y) >= today ? f(y) : f(y + 1); };
+
+// ---- public holidays. Rules: m-d fixed date, hM-D Hijri date, eN days from Easter, oN days from Orthodox Easter, wM-W-N the Nth weekday W of month M (N -1 = last), b5-24-1 the last Monday up to 24 May.
+const ISL = 'fitr h10-1,araf h12-9,adha h12-10', ISL2 = ISL + ',hny h1-1,mawlid h3-12';
+const HOLS = Object.fromEntries(Object.entries({
+  Egypt: 'cop 1-7,jan25 1-25,sinai 4-25,lab 5-1,sham o1,jun30 6-30,jul23 7-23,oct6 10-6,' + ISL2,
+  'Saudi Arabia': 'found 2-22,nat 9-23,' + ISL, UAE: 'nat 12-2,' + ISL2, Kuwait: 'isra h7-27,nat 2-25,libkw 2-26,' + ISL2, Qatar: 'sport w2-2-2,nat 12-18,' + ISL, Bahrain: 'lab 5-1,ashura h1-10,nat 12-16,' + ISL2, Oman: 'acc 1-11,isra h7-27,nat 11-20,' + ISL2, Jordan: 'lab 5-1,ind 5-25,xmas 12-25,' + ISL2, Morocco: 'amaz 1-14,lab 5-1,throne 7-30,march 11-6,ind 11-18,' + ISL2,
+  Turkey: 'sov 4-23,lab 5-1,youth 5-19,demo 7-15,vict 8-30,rep 10-29,fitr h10-1,adha h12-10', Indonesia: 'isra h7-27,gf e-2,lab 5-1,asc e39,panc 6-1,ind 8-17,xmas 12-25,' + ISL2.replace('araf h12-9,', ''),
+  'United States': 'mlk w1-1-3,pres w2-1-3,mem w5-1--1,june 6-19,ind 7-4,lab w9-1-1,col w10-1-2,vet 11-11,thx w11-4-4,xmas 12-25', 'United Kingdom': 'gf e-2,em e1,ebh w5-1-1,sbh w5-1--1,sum w8-1--1,xmas 12-25,box 12-26', Canada: 'gf e-2,vic b5-24-1,nat 7-1,lab w9-1-1,truth 9-30,thx w10-1-2,rem 11-11,xmas 12-25', Australia: 'nat 1-26,gf e-2,em e1,anzac 4-25,xmas 12-25,box 12-26',
+  France: 'em e1,lab 5-1,v8 5-8,asc e39,whit e50,nat 7-14,asm 8-15,alls 11-1,arm 11-11,xmas 12-25', Germany: 'gf e-2,em e1,lab 5-1,asc e39,whit e50,nat 10-3,xmas 12-25,box 12-26', Spain: 'epi 1-6,gf e-2,lab 5-1,asm 8-15,nat 10-12,alls 11-1,cons 12-6,imm 12-8,xmas 12-25', Italy: 'epi 1-6,em e1,lib 4-25,lab 5-1,rep 6-2,asm 8-15,fran 10-4,alls 11-1,imm 12-8,xmas 12-25,box 12-26', Portugal: 'gf e-2,east e0,free 4-25,lab 5-1,corp e60,nat 6-10,asm 8-15,rep 10-5,alls 11-1,rest 12-1,imm 12-8,xmas 12-25',
+  Brazil: 'gf e-2,tira 4-21,lab 5-1,ind 9-7,apar 10-12,souls 11-2,rep 11-15,black 11-20,xmas 12-25', Mexico: 'cons w2-1-1,juar w3-1-3,lab 5-1,ind 9-16,revo w11-1-3,xmas 12-25'
+}).map(([k, v]) => [k, v.split(',').map(x => x.split(' '))]));
+function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114; return Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1) / 864e5; }
+function easterEast(y) { const d = (19 * (y % 19) + 15) % 30, e = (2 * (y % 4) + 4 * (y % 7) - d + 34) % 7, n = d + e + 114; return Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1 + 13) / 864e5; } // 13 days between the calendars, 1900-2099
+function holidayAt(rule, today) {
+  const k = rule[0], y0 = ymdOf(today)[0];
+  if (k === 'h') { const [m, d] = rule.slice(1).split('-').map(Number), h = toHijri(today); if (!h) return NaN; for (let y = h.y; y <= h.y + 1; y++) { const n = fromHijri(y, m, d); if (n >= today) return n; } return NaN; }
+  const inYear = y => {
+    if (k === 'e') return easter(y) + +rule.slice(1); if (k === 'o') return easterEast(y) + +rule.slice(1);
+    if (k === 'w') { const [, m, w, neg, n] = /^w(\d+)-(\d)-(-?)(\d)$/.exec(rule); if (neg) { const last = Date.UTC(y, +m, 0) / 864e5; return last - (dow(last) - w + 7) % 7; } const first = Date.UTC(y, m - 1, 1) / 864e5; return first + (w - dow(first) + 7) % 7 + (n - 1) * 7; }
+    if (k === 'b') { const [m, d, w] = rule.slice(1).split('-').map(Number), n = Date.UTC(y, m - 1, d) / 864e5; return n - (dow(n) - w + 7) % 7; }
+    const [m, d] = rule.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5;
+  };
+  return [y0, y0 + 1].map(inYear).find(n => n >= today);
+}

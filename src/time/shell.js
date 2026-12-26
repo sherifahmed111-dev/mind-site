@@ -2,13 +2,15 @@
 const HJM = window.IW.hijri, hjText = h => h.d + ' ' + HJM[h.m - 1] + ' ' + t('hjAH', h.y);
 const countryOf = z => (CITIES.find(c => c.z === z) || {}).cen || '', MYLAND = countryOf(HERE);
 const GULF = ['Saudi Arabia', 'UAE', 'Kuwait', 'Qatar', 'Bahrain', 'Oman'];
-const NATDAY = { 'Saudi Arabia': [9, 23], UAE: [12, 2], Kuwait: [2, 25], Qatar: [12, 18], Bahrain: [12, 16], Oman: [11, 20], 'United States': [7, 4], Canada: [7, 1], France: [7, 14], Germany: [10, 3], Spain: [10, 12], Portugal: [6, 10], Italy: [6, 2], Turkey: [10, 29], Indonesia: [8, 17], Brazil: [9, 7], Mexico: [9, 16], India: [8, 15], Pakistan: [3, 23], Australia: [1, 26] };
+const myLand = () => { const v = store.get('land', ''); return v === '-' || HOLS[v] ? v : HOLS[MYLAND] ? MYLAND : '-'; }, payRule = land => { const v = store.get('payday', land === 'Saudi Arabia' ? 'sa' : 'last'); return v === 'sa' && land !== 'Saudi Arabia' ? 'last' : v; };
+const landName = n => { const c = CITIES.find(c => c.cen === n); return c && country(c) || n; };
+const OLDNAME = { found: 'unFound', xmas: 'unXmas' };
 function untilList() {
-  const nat = n => ({ id: 'n' + n, name: t('unNat', country(CITIES.find(c => c.cen === n))), at: yearly(...NATDAY[n]) }), rule = store.get('payday', MYLAND === 'Saudi Arabia' ? 'sa' : 'last');
-  const wkend = MYLAND === 'UAE' || !AR && !GULF.includes(MYLAND) ? 6 : 5, list = [{ id: 'pay', name: S.unPay, at: d => nextPay(d, rule) }, { id: 'week', name: S.unWeek, at: nextDow(wkend) }, { id: 'ny', name: S.unNY, at: yearly(1, 1) }];
-  const lands = AR ? [...GULF] : []; if (NATDAY[MYLAND] && !lands.includes(MYLAND)) lands.unshift(MYLAND); list.push(...lands.map(nat)); if (AR || MYLAND === 'Saudi Arabia') list.push({ id: 'found', name: S.unFound, at: yearly(2, 22) });
-  if (!AR) list.push({ id: 'val', name: S.unVal, at: yearly(2, 14) }, { id: 'hall', name: S.unHall, at: yearly(10, 31) }, { id: 'xmas', name: S.unXmas, at: yearly(12, 25) }); list.push({ id: 'bf', name: S.unBF, at: blackFriday });
-  return list;
+  const land = myLand(), rule = payRule(land), fri = land === '-' ? AR : [...GULF, 'Egypt', 'Jordan'].includes(land) && land !== 'UAE';
+  const list = [{ id: 'pay', name: S.unPay, at: d => nextPay(d, rule) }, { id: 'week', name: S.unWeek, at: nextDow(fri ? 5 : 6) }, { id: 'ny', name: S.unNY, at: yearly(1, 1) }];
+  for (const [id, r] of HOLS[land] || []) list.push({ id, name: S[OLDNAME[id] || 'ho' + id[0].toUpperCase() + id.slice(1)], at: d => holidayAt(r, d), maybe: r[0] === 'h' });
+  if (!AR) list.push({ id: 'val', name: S.unVal, at: yearly(2, 14) }, { id: 'hall', name: S.unHall, at: yearly(10, 31) }); if (!AR && !list.some(e => e.id === 'xmas')) list.push({ id: 'xmas', name: S.unXmas, at: yearly(12, 25) }); list.push({ id: 'bf', name: S.unBF, at: blackFriday });
+  return list.filter(e => !Number.isNaN(e.at(nowDay())));
 }
 const nowDay = () => toDay(dayKey(Date.now())), localMidnight = n => { const [y, m, d] = ymdOf(n); return +new Date(y, m, d); };
 Object.assign(MORE, {
@@ -23,15 +25,16 @@ Object.assign(MORE, {
   },
   until() {
     let list = untilList(), cur = list.find(e => e.id === store.get('until', 'pay')) || list[0], key = ''; const pay = $('#pay'), rows = $('#list');
-    pay.replaceChildren(el('option', { value: 'last', textContent: S.unLast }), el('option', { value: 'sa', textContent: S.unSa }), ...Array.from({ length: 28 }, (_, i) => el('option', { value: i + 1, textContent: t('unN', i + 1) }))); if (MYLAND === 'Saudi Arabia') pay.prepend(pay.children[1]);
-    pay.value = String(store.get('payday', MYLAND === 'Saudi Arabia' ? 'sa' : 'last')); const note = () => { $('#payNote').hidden = pay.value !== 'sa'; };
-    pay.onchange = () => { store.set('payday', pay.value); list = untilList(); cur = list[0]; store.set('until', cur.id); note(); key = ''; tick(); }; note();
+    const land = $('#land'), names = Object.keys(HOLS).map(n => [n, landName(n)]); if (!AR) names.sort((a, b) => a[1].localeCompare(b[1], LOC)); land.replaceChildren(...names.map(([v, n]) => el('option', { value: v, textContent: n })), el('option', { value: '-', textContent: S.unOther })); land.value = myLand();
+    const fill = () => { const l = myLand(); pay.replaceChildren(...(l === 'Saudi Arabia' ? [el('option', { value: 'sa', textContent: S.unSa })] : []), el('option', { value: 'last', textContent: S.unLast }), ...Array.from({ length: 28 }, (_, i) => el('option', { value: i + 1, textContent: t('unN', i + 1) }))); pay.value = String(payRule(l)); $('#payNote').hidden = pay.value !== 'sa'; $('#holNote').hidden = l === '-'; };
+    const again = id => { list = untilList(); cur = list.find(e => e.id === id) || list[0]; store.set('until', cur.id); fill(); key = ''; tick(); };
+    land.onchange = () => { store.set('land', land.value); again(cur.id); }; pay.onchange = () => { store.set('payday', pay.value); again('pay'); }; fill();
     const pick = e => { cur = e; store.set('until', e.id); key = ''; tick(); $('.stage').scrollIntoView({ block: 'start' }); };
     function tick() {
-      const n = nowDay(), at = cur.at(n), left = localMidnight(at) - Date.now(), p = split(Math.max(0, left) + (left > 0 ? 999 : 0)); $('#name').textContent = cur.name; say($('#main'), at === n ? S.unNow : plainDate(fromDay(at)));
+      const n = nowDay(), at = cur.at(n), left = localMidnight(at) - Date.now(), p = split(Math.max(0, left) + (left > 0 ? 999 : 0)); $('#name').textContent = cur.name; say($('#main'), (at === n ? S.unNow : plainDate(fromDay(at))) + (cur.maybe ? ' · ' + S.unMaybe : ''));
       num($('#dd'), String(p.d)); num($('#hh'), pad(p.h)); num($('#mm'), pad(p.m)); num($('#ss'), pad(p.s));
       const k = n + cur.id; if (k === key) return; key = k;
-      rows.replaceChildren(...list.map(e => [e.at(n), e]).sort((a, b) => a[0] - b[0]).map(([d, e]) => { const b = el('button', { type: 'button', className: 'evt', onclick: () => pick(e) }, el('span', {}, el('b', { textContent: e.name }), el('small', { textContent: plainDate(fromDay(d)) })), el('em', { textContent: d === n ? S.unNow : unit(d - n, 'day') })); b.setAttribute('aria-pressed', e === cur); return el('li', {}, b); }));
+      rows.replaceChildren(...list.map(e => [e.at(n), e]).sort((a, b) => a[0] - b[0]).map(([d, e]) => { const b = el('button', { type: 'button', className: 'evt', onclick: () => pick(e) }, el('span', {}, el('b', { textContent: e.name }), el('small', { textContent: plainDate(fromDay(d)) + (e.maybe ? ' · ' + S.unMaybe : '') })), el('em', { textContent: d === n ? S.unNow : unit(d - n, 'day') })); b.setAttribute('aria-pressed', e === cur); return el('li', {}, b); }));
     }
     const link = () => $('#own').href.split('#')[0] + makeLink(localMidnight(cur.at(nowDay())), cur.name);
     $('#share').onclick = () => share(cur.name, link()); $('#img').onclick = () => { const n = nowDay(), d = cur.at(n); saveCard('days-until.png', 17.4, cur.name, fnum(d - n), new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(d - n).filter(p => p.type === 'unit').map(p => p.value).join('') || unit(d - n, 'day'), plainDate(fromDay(d)) + ' · ' + location.host); };

@@ -452,8 +452,8 @@ hjBadG|اختار تاريخ من أغسطس 1924 إلى 2077.|Choose a date fro
 hjNo29|الشهر ده 29 يوم بس.|That month has only 29 days.|Ese mes solo tiene 29 días.|Ce mois n’a que 29 jours.|Dieser Monat hat nur 29 Tage.|Esse mês tem só 29 dias.|Bu ay yalnızca 29 gün.|Bulan itu hanya 29 hari.
 hjNote|محسوب بتقويم أم القرى. في بعض البلاد التاريخ ممكن يفرق يوم أو يومين، لأنه بيتحدد هناك برؤية الهلال.|Worked out with the Umm al-Qura calendar. In some countries the date can differ by a day or two, because it follows moon sighting there.|Calculado con el calendario Umm al-Qura. En algunos países la fecha puede variar uno o dos días, porque depende del avistamiento de la luna.|Calculé avec le calendrier Umm al-Qura. Dans certains pays, la date peut différer d’un ou deux jours, car elle suit l’observation de la lune.|Berechnet mit dem Umm-al-Qura-Kalender. In manchen Ländern kann das Datum um ein bis zwei Tage abweichen, weil dort die Mondsichtung zählt.|Calculado com o calendário Umm al-Qura. Em alguns países a data pode variar um ou dois dias, pois segue a observação da lua.|Ümmülkura takvimiyle hesaplanır. Bazı ülkelerde tarih hilalin görülmesine göre belirlendiği için bir iki gün fark edebilir.|Dihitung dengan kalender Umm al-Qura. Di beberapa negara tanggalnya bisa berbeda satu atau dua hari karena mengikuti rukyat hilal.
 tabUntil|كم باقي؟|Days until|Cuánto falta|Combien de jours|Tage bis|Quanto falta|Kaç gün kaldı|Berapa hari lagi
-dUntil|كم باقي على الراتب والويكند والمناسبات، بالثانية.|Days until payday, the weekend and the next holidays, to the second.|Cuánto falta para la paga, el finde y las próximas fiestas, al segundo.|Combien de temps avant la paie, le week-end et les prochaines fêtes, à la seconde.|Wie lange noch bis zum Gehalt, zum Wochenende und zu Feiertagen, sekundengenau.|Quanto falta para o salário, o fim de semana e os próximos feriados, ao segundo.|Maaşa, hafta sonuna ve özel günlere kaç gün kaldı, saniyesine kadar.|Berapa lama lagi sampai gajian, akhir pekan, dan hari besar, sampai hitungan detik.
-tiUntil|كم باقي على الراتب؟ عد تنازلي للراتب والمناسبات|How many days until payday, Christmas or the weekend|Cuántos días faltan para la paga, Navidad o el finde|Combien de jours avant la paie, Noël ou le week-end|Wie viele Tage bis Gehalt, Weihnachten, Wochenende|Quantos dias faltam para o salário, Natal ou o fim de semana|Maaşa, hafta sonuna ve yılbaşına kaç gün kaldı|Berapa hari lagi gajian, akhir pekan, dan Natal
+dUntil|كم باقي على الراتب والويكند والإجازات الرسمية في بلدك.|Days until payday, the weekend and the public holidays in your country.|Cuánto falta para la paga, el finde y las próximas fiestas, al segundo.|Combien de temps avant la paie, le week-end et les prochaines fêtes, à la seconde.|Wie lange noch bis zum Gehalt, zum Wochenende und zu Feiertagen, sekundengenau.|Quanto falta para o salário, o fim de semana e os próximos feriados, ao segundo.|Maaşa, hafta sonuna ve özel günlere kaç gün kaldı, saniyesine kadar.|Berapa lama lagi sampai gajian, akhir pekan, dan hari besar, sampai hitungan detik.
+tiUntil|كم باقي على الراتب والإجازات الرسمية؟ عد تنازلي|How many days until payday, holidays and Christmas|Cuántos días faltan para la paga, Navidad o el finde|Combien de jours avant la paie, Noël ou le week-end|Wie viele Tage bis Gehalt, Weihnachten, Wochenende|Quantos dias faltam para o salário, Natal ou o fim de semana|Maaşa, hafta sonuna ve yılbaşına kaç gün kaldı|Berapa hari lagi gajian, akhir pekan, dan Natal
 unPay|الراتب|Payday|Día de paga|Jour de paie|Gehalt|Salário|Maaş günü|Gajian
 unDay|إمتى بينزل الراتب؟|When do you get paid?|¿Cuándo cobras?|Quand êtes-vous payé ?|Wann kommt dein Gehalt?|Quando você recebe?|Maaşın ne zaman yatıyor?|Kapan kamu gajian?
 unN|يوم {x} في الشهر|Day {x} of the month|Día {x} del mes|Le {x} du mois|Am {x}. des Monats|Dia {x} do mês|Ayın {x}. günü|Tanggal {x}
@@ -473,3 +473,75 @@ unNow|النهارده!|Today!|¡Hoy!|Aujourd’hui !|Heute!|Hoje!|Bugün!|Hari 
 unOwn|اعمل عدّاد لميعادك|Make your own countdown|Crea tu propia cuenta|Créez votre propre compte à rebours|Eigenen Countdown erstellen|Crie sua própria contagem|Kendi geri sayımını yap|Buat hitung mundur sendiri
 inCopy2|انسخ التاريخ|Copy date|Copiar fecha|Copier la date|Datum kopieren|Copiar data|Tarihi kopyala|Salin tanggal
 hjCopied|التاريخ اتنسخ|Date copied|Fecha copiada|Date copiée|Datum kopiert|Data copiada|Tarih kopyalandı|Tanggal disalin
+# --- holidays by country (days until)
+unLand|البلد|Country|País|Pays|Land|País|Ülke|Negara
+unOther|بلد تاني|Another country|Otro país|Autre pays|Anderes Land|Outro país|Başka ülke|Negara lain
+unMaybe|متوقع|expected|previsto|prévu|voraussichtlich|previsto|tahminî|perkiraan
+unHolT|دي أهم الإجازات الرسمية. اللي جنبها «متوقع» بتتحدد برؤية الهلال، فممكن تفرق يوم. والحكومة ممكن ترحّل إجازة ليوم تاني، فراجع الإعلان الرسمي.|These are the main public holidays. Dates marked “expected” follow moon sighting and can shift by a day. Governments may also move a day off, so check the official notice.|Son los principales festivos. Las fechas con «previsto» dependen de la luna y pueden variar un día. El gobierno también puede mover un festivo: consulta el aviso oficial.|Voici les principaux jours fériés. Les dates « prévu » suivent l’observation de la lune et peuvent bouger d’un jour. Un gouvernement peut aussi déplacer un congé : vérifiez l’annonce officielle.|Das sind die wichtigsten Feiertage. Mit „voraussichtlich“ markierte Tage folgen der Mondsichtung und können um einen Tag abweichen. Regierungen können freie Tage auch verlegen, also amtliche Angaben prüfen.|Estes são os principais feriados. Datas com “previsto” seguem a observação da lua e podem mudar um dia. O governo também pode mover uma folga: confira o aviso oficial.|Bunlar başlıca resmî tatiller. “Tahminî” yazan günler hilale göre belirlenir ve bir gün oynayabilir. Hükûmet tatili başka güne de alabilir, resmî duyuruya bak.|Ini hari libur utama. Tanggal bertanda “perkiraan” mengikuti rukyat dan bisa bergeser sehari. Pemerintah juga bisa memindahkan libur, jadi cek pengumuman resmi.
+hoCop|عيد الميلاد المجيد (7 يناير)|Coptic Christmas|Navidad copta|Noël copte|Koptisches Weihnachten|Natal copta|Kıpti Noeli|Natal Koptik
+hoJan25|ثورة 25 يناير وعيد الشرطة|25 January Revolution and Police Day|Revolución del 25 de enero y Día de la Policía|Révolution du 25 janvier et Fête de la police|Revolution vom 25. Januar und Tag der Polizei|Revolução de 25 de janeiro e Dia da Polícia|25 Ocak Devrimi ve Polis Günü|Revolusi 25 Januari dan Hari Polisi
+hoFitr|عيد الفطر|Eid al-Fitr|Eid al-Fitr|Aïd el-Fitr|Eid al-Fitr|Eid al-Fitr|Ramazan Bayramı|Idulfitri
+hoSinai|عيد تحرير سيناء|Sinai Liberation Day|Día de la Liberación del Sinaí|Jour de la libération du Sinaï|Tag der Befreiung des Sinai|Dia da Libertação do Sinai|Sina’nın Kurtuluş Günü|Hari Pembebasan Sinai
+hoLab|عيد العمال|Labour Day|Día del Trabajo|Fête du Travail|Tag der Arbeit|Dia do Trabalho|İşçi Bayramı|Hari Buruh
+hoSham|شم النسيم|Sham El Nessim|Sham el-Nessim|Cham el-Nessim|Scham en-Nessim|Sham el-Nessim|Şam en-Nesim|Sham el-Nessim
+hoAraf|وقفة عرفات|Arafat Day|Día de Arafat|Jour d’Arafat|Arafat-Tag|Dia de Arafat|Arefe Günü|Hari Arafah
+hoAdha|عيد الأضحى|Eid al-Adha|Eid al-Adha|Aïd el-Adha|Eid al-Adha|Eid al-Adha|Kurban Bayramı|Iduladha
+hoHny|رأس السنة الهجرية|Islamic New Year|Año Nuevo islámico|Nouvel An musulman|Islamisches Neujahr|Ano-Novo islâmico|Hicri Yılbaşı|Tahun Baru Islam
+hoJun30|ثورة 30 يونيو|30 June Revolution|Revolución del 30 de junio|Révolution du 30 juin|Revolution vom 30. Juni|Revolução de 30 de junho|30 Haziran Devrimi|Revolusi 30 Juni
+hoJul23|ثورة 23 يوليو|23 July Revolution|Revolución del 23 de julio|Révolution du 23 juillet|Revolution vom 23. Juli|Revolução de 23 de julho|23 Temmuz Devrimi|Revolusi 23 Juli
+hoMawlid|المولد النبوي|Mawlid|Mawlid|Mawlid|Mawlid|Mawlid|Mevlid|Maulid Nabi
+hoOct6|عيد القوات المسلحة (6 أكتوبر)|Armed Forces Day (6 October)|Día de las Fuerzas Armadas (6 de octubre)|Jour des forces armées (6 octobre)|Tag der Streitkräfte (6. Oktober)|Dia das Forças Armadas (6 de outubro)|Silahlı Kuvvetler Günü (6 Ekim)|Hari Angkatan Bersenjata (6 Oktober)
+hoNat|اليوم الوطني|National Day|Día nacional|Fête nationale|Nationalfeiertag|Dia nacional|Millî gün|Hari nasional
+hoLibkw|عيد التحرير|Liberation Day|Día de la Liberación|Jour de la libération|Tag der Befreiung|Dia da Libertação|Kurtuluş Günü|Hari Pembebasan
+hoIsra|الإسراء والمعراج|Isra and Miraj|Isra y Miraj|Isra et Miraj|Isra und Miradsch|Isra e Miraj|Miraç Kandili|Isra Mikraj
+hoSport|اليوم الرياضي|National Sport Day|Día Nacional del Deporte|Journée nationale du sport|Nationaler Sporttag|Dia Nacional do Esporte|Ulusal Spor Günü|Hari Olahraga Nasional
+hoAshura|عاشوراء|Ashura|Ashura|Achoura|Aschura|Ashura|Aşure Günü|Asyura
+hoAcc|يوم تولّي السلطان الحكم|Sultan’s Accession Day|Día de la Ascensión del Sultán|Jour de l’accession du Sultan|Tag der Thronbesteigung des Sultans|Dia da Ascensão do Sultão|Sultanın Tahta Çıkış Günü|Hari Naik Takhta Sultan
+hoInd|عيد الاستقلال|Independence Day|Día de la Independencia|Fête de l’Indépendance|Unabhängigkeitstag|Dia da Independência|Bağımsızlık Günü|Hari Kemerdekaan
+hoAmaz|رأس السنة الأمازيغية|Amazigh New Year|Año Nuevo amazig|Nouvel An amazigh|Amazigh-Neujahr|Ano-Novo amazigh|Amazig Yılbaşı|Tahun Baru Amazigh
+hoThrone|عيد العرش|Throne Day|Fiesta del Trono|Fête du Trône|Thronfest|Festa do Trono|Taht Günü|Hari Takhta
+hoMarch|عيد المسيرة الخضراء|Green March Day|Día de la Marcha Verde|Fête de la Marche verte|Tag des Grünen Marsches|Dia da Marcha Verde|Yeşil Yürüyüş Günü|Hari Pawai Hijau
+hoGf|الجمعة العظيمة|Good Friday|Viernes Santo|Vendredi saint|Karfreitag|Sexta-feira Santa|Kutsal Cuma|Jumat Agung
+hoEast|عيد الفصح|Easter Sunday|Domingo de Pascua|Dimanche de Pâques|Ostersonntag|Domingo de Páscoa|Paskalya|Paskah
+hoEm|إثنين الفصح|Easter Monday|Lunes de Pascua|Lundi de Pâques|Ostermontag|Segunda-feira de Páscoa|Paskalya Pazartesi|Senin Paskah
+hoAsc|عيد الصعود|Ascension Day|Día de la Ascensión|Ascension|Christi Himmelfahrt|Ascensão|İsa’nın Göğe Yükselişi|Kenaikan Yesus Kristus
+hoWhit|إثنين العنصرة|Whit Monday|Lunes de Pentecostés|Lundi de Pentecôte|Pfingstmontag|Segunda-feira de Pentecostes|Pentekost Pazartesi|Senin Pentakosta
+hoCorp|عيد الجسد|Corpus Christi|Corpus Christi|Fête-Dieu|Fronleichnam|Corpus Christi|Corpus Christi|Corpus Christi
+hoEpi|عيد الغطاس|Epiphany|Día de Reyes|Épiphanie|Heilige Drei Könige|Dia de Reis|Epifani|Epifani
+hoAsm|عيد انتقال العذراء|Assumption Day|Asunción de la Virgen|Assomption|Mariä Himmelfahrt|Assunção de Maria|Meryem Ana Günü|Maria Diangkat ke Surga
+hoAlls|عيد جميع القديسين|All Saints’ Day|Todos los Santos|Toussaint|Allerheiligen|Todos os Santos|Azizler Günü|Hari Semua Orang Kudus
+hoSouls|يوم الموتى|All Souls’ Day|Día de los Difuntos|Commémoration des défunts|Allerseelen|Finados|Ölüler Günü|Hari Arwah
+hoImm|عيد الحبل بلا دنس|Immaculate Conception|Inmaculada Concepción|Immaculée Conception|Mariä Empfängnis|Imaculada Conceição|Lekesiz Gebelik Günü|Maria Dikandung Tanpa Noda
+hoBox|ثاني يوم الكريسماس|Boxing Day|San Esteban (26 de diciembre)|Lendemain de Noël|Zweiter Weihnachtstag|26 de dezembro|Noel’in ikinci günü|Hari kedua Natal
+hoMlk|يوم مارتن لوثر كينج|Martin Luther King Jr. Day|Día de Martin Luther King|Jour de Martin Luther King|Martin-Luther-King-Tag|Dia de Martin Luther King|Martin Luther King Günü|Hari Martin Luther King
+hoPres|يوم الرؤساء|Presidents’ Day|Día de los Presidentes|Jour des présidents|Presidents’ Day|Dia dos Presidentes|Başkanlar Günü|Hari Presiden
+hoMem|يوم الذكرى|Memorial Day|Memorial Day|Memorial Day|Memorial Day|Memorial Day|Anma Günü|Memorial Day
+hoJune|جونتينث|Juneteenth|Juneteenth|Juneteenth|Juneteenth|Juneteenth|Juneteenth|Juneteenth
+hoCol|يوم كولومبوس|Columbus Day|Día de Colón|Columbus Day|Kolumbus-Tag|Dia de Colombo|Kolomb Günü|Hari Columbus
+hoVet|يوم المحاربين القدامى|Veterans Day|Día de los Veteranos|Jour des anciens combattants|Veterans Day|Dia dos Veteranos|Gaziler Günü|Hari Veteran
+hoThx|عيد الشكر|Thanksgiving|Acción de Gracias|Thanksgiving|Thanksgiving|Ação de Graças|Şükran Günü|Thanksgiving
+hoEbh|إجازة أول مايو|Early May bank holiday|Festivo de principios de mayo|Jour férié de début mai|Feiertag Anfang Mai|Feriado do início de maio|Mayıs başı tatili|Libur awal Mei
+hoSbh|إجازة الربيع|Spring bank holiday|Festivo de primavera|Jour férié de printemps|Frühlingsfeiertag|Feriado da primavera|Bahar tatili|Libur musim semi
+hoSum|إجازة الصيف|Summer bank holiday|Festivo de verano|Jour férié d’été|Sommerfeiertag|Feriado de verão|Yaz tatili günü|Libur musim panas
+hoVic|يوم فيكتوريا|Victoria Day|Día de Victoria|Fête de la Reine|Victoria Day|Dia de Vitória|Victoria Günü|Hari Victoria
+hoTruth|يوم الحقيقة والمصالحة|Truth and Reconciliation Day|Día de la Verdad y la Reconciliación|Journée de la vérité et de la réconciliation|Tag der Wahrheit und Versöhnung|Dia da Verdade e Reconciliação|Hakikat ve Uzlaşma Günü|Hari Kebenaran dan Rekonsiliasi
+hoRem|يوم إحياء الذكرى|Remembrance Day|Día del Recuerdo|Jour du Souvenir|Remembrance Day|Dia da Lembrança|Anma Günü|Hari Peringatan
+hoAnzac|يوم أنزاك|Anzac Day|Día de Anzac|Jour de l’ANZAC|Anzac-Tag|Dia de Anzac|Anzak Günü|Hari Anzac
+hoV8|عيد النصر (8 مايو)|Victory Day (8 May)|Día de la Victoria (8 de mayo)|Victoire du 8 mai 1945|Tag des Sieges (8. Mai)|Dia da Vitória (8 de maio)|Zafer Günü (8 Mayıs)|Hari Kemenangan (8 Mei)
+hoArm|يوم الهدنة|Armistice Day|Día del Armisticio|Armistice de 1918|Tag des Waffenstillstands|Dia do Armistício|Ateşkes Günü|Hari Gencatan Senjata
+hoCons|يوم الدستور|Constitution Day|Día de la Constitución|Jour de la Constitution|Tag der Verfassung|Dia da Constituição|Anayasa Günü|Hari Konstitusi
+hoLib|عيد التحرير (25 أبريل)|Liberation Day (25 April)|Día de la Liberación (25 de abril)|Fête de la Libération (25 avril)|Tag der Befreiung (25. April)|Dia da Libertação (25 de abril)|Kurtuluş Günü (25 Nisan)|Hari Pembebasan (25 April)
+hoFree|يوم الحرية (25 أبريل)|Freedom Day (25 April)|Día de la Libertad (25 de abril)|Jour de la Liberté (25 avril)|Tag der Freiheit (25. April)|Dia da Liberdade (25 de abril)|Özgürlük Günü (25 Nisan)|Hari Kebebasan (25 April)
+hoRep|يوم الجمهورية|Republic Day|Día de la República|Fête de la République|Tag der Republik|Proclamação da República|Cumhuriyet Bayramı|Hari Republik
+hoFran|يوم القديس فرنسيس|Saint Francis Day|San Francisco de Asís|Saint François d’Assise|Tag des heiligen Franziskus|São Francisco de Assis|Aziz Francesco Günü|Hari Santo Fransiskus
+hoRest|عودة الاستقلال|Restoration of Independence|Restauración de la Independencia|Restauration de l’Indépendance|Wiederherstellung der Unabhängigkeit|Restauração da Independência|Bağımsızlığın Yeniden Kazanılması|Pemulihan Kemerdekaan
+hoTira|يوم تيرادينتس|Tiradentes Day|Día de Tiradentes|Jour de Tiradentes|Tiradentes-Tag|Tiradentes|Tiradentes Günü|Hari Tiradentes
+hoApar|عيد سيدة أباريسيدا|Our Lady of Aparecida|Nuestra Señora Aparecida|Notre-Dame d’Aparecida|Unsere Liebe Frau von Aparecida|Nossa Senhora Aparecida|Aparecida Meryem Ana Günü|Bunda Maria Aparecida
+hoBlack|يوم الوعي الأسود|Black Awareness Day|Día de la Conciencia Negra|Jour de la conscience noire|Tag des Schwarzen Bewusstseins|Dia da Consciência Negra|Siyah Bilinç Günü|Hari Kesadaran Kulit Hitam
+hoJuar|ميلاد بينيتو خواريز|Benito Juárez’s birthday|Natalicio de Benito Juárez|Naissance de Benito Juárez|Geburtstag von Benito Juárez|Aniversário de Benito Juárez|Benito Juárez’in doğum günü|Hari lahir Benito Juárez
+hoRevo|يوم الثورة|Revolution Day|Día de la Revolución|Jour de la Révolution|Tag der Revolution|Dia da Revolução|Devrim Günü|Hari Revolusi
+hoSov|عيد السيادة والطفل|Sovereignty and Children’s Day|Día de la Soberanía y del Niño|Fête de la souveraineté et des enfants|Tag der Souveränität und des Kindes|Dia da Soberania e da Criança|Ulusal Egemenlik ve Çocuk Bayramı|Hari Kedaulatan dan Anak
+hoYouth|عيد الشباب والرياضة|Youth and Sports Day|Día de la Juventud y el Deporte|Fête de la jeunesse et des sports|Tag der Jugend und des Sports|Dia da Juventude e do Esporte|Gençlik ve Spor Bayramı|Hari Pemuda dan Olahraga
+hoDemo|يوم الديمقراطية|Democracy and National Unity Day|Día de la Democracia|Jour de la démocratie|Tag der Demokratie|Dia da Democracia|Demokrasi ve Millî Birlik Günü|Hari Demokrasi
+hoVict|عيد النصر|Victory Day|Día de la Victoria|Jour de la Victoire|Tag des Sieges|Dia da Vitória|Zafer Bayramı|Hari Kemenangan
+hoPanc|يوم البانتشاسيلا|Pancasila Day|Día de Pancasila|Jour de la Pancasila|Pancasila-Tag|Dia da Pancasila|Pancasila Günü|Hari Lahir Pancasila

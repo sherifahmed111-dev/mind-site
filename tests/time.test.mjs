@@ -1,7 +1,7 @@
 // node tests/time.test.mjs  — compares our time maths with Python's zoneinfo (an independent implementation).
 import { readFileSync } from 'fs'; import { execFileSync } from 'child_process'; import assert from 'assert';
 const src = n => readFileSync(new URL('../src/time/' + n, import.meta.url), 'utf8');
-const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow,flow,trackPlan}')();
+const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow,flow,trackPlan,chNumber,seeded,shuffled,beats,starsOf,readRival,lookBack}')();
 const zones = [...new Set(L.CITIES.map(c => c.z))];
 const py = `
 import json,sys,random
@@ -66,4 +66,10 @@ assert.deepEqual(L.planSteps(20, 10, 2), [['ready', 10, 1], ['work', 20, 1], ['r
   assert.deepEqual(at(L.trackPlan([{ at: 3600000, clip: 'a', times: 2 }], sz)), [['a', 3600000, 42], ['a', 3601512, 42]]);
   assert.deepEqual(at(L.trackPlan([{ at: 1800, clip: 'tick', times: 1 }, { at: 1980, clip: 'a', times: 5 }, { at: 3600, clip: 'tick', times: 1 }], sz)), [['tick', 1800, 5], ['a', 1980, 42], ['a', 3492, 3], ['tick', 3600, 10]]); }
 assert.ok(L.ics('x', 1.8e12, 15, 1.8e12, true).includes('BEGIN:VALARM'));
+// daily challenge and diary
+assert.equal(L.chNumber('2026-12-26'), 1); assert.equal(L.chNumber('2027-12-26'), 366);
+{ const a = L.shuffled([...Array(40).keys()], L.seeded(7936)), b = L.shuffled([...Array(40).keys()], L.seeded(7936)); assert.deepEqual(a, b); assert.deepEqual([...a].sort((x, y) => x - y), [...Array(40).keys()]); assert.notDeepEqual(a, L.shuffled([...Array(40).keys()], L.seeded(7937))); const r = L.seeded(5); let m = 0; for (let i = 0; i < 1e5; i++) { const v = r(); assert.ok(v >= 0 && v < 1); m += v; } assert.ok(Math.abs(m / 1e5 - .5) < .01); }
+assert.ok(L.beats(true, 9, 10) && !L.beats(true, 10, 10) && L.beats(false, 11, 10) && L.beats(true, 5, undefined)); assert.deepEqual([L.starsOf(true, [10, 20], 10), L.starsOf(true, [10, 20], 15), L.starsOf(false, [90, 80], 70)], [3, 2, 1]);
+assert.equal(L.readRival('#d=2026-12-26&s=12.34', '2026-12-26'), 12.34); for (const h of ['#d=2026-12-25&s=5', '#d=2026-12-26&s=-5', '#d=2026-12-26&s=<b>', '#d=2026-12-26&s=1e9', '#d=2026-12-26', '']) assert.equal(L.readRival(h, '2026-12-26'), null);
+{ const m = { '2027-12-19': 1, '2027-11-26': 1, '2026-12-26': 1, '2025-12-26': 1, '2027-12-25': 1 }; assert.deepEqual(L.lookBack(m, '2027-12-26'), [{ k: '2027-12-19', n: 1, u: 'week' }, { k: '2027-11-26', n: 1, u: 'month' }, { k: '2026-12-26', n: 1, u: 'year' }, { k: '2025-12-26', n: 2, u: 'year' }]); assert.deepEqual(L.lookBack({ '2027-02-28': 1 }, '2028-02-29'), [{ k: '2027-02-28', n: 1, u: 'year' }]); }
 assert.deepEqual(bad, {}); console.log('all passed');

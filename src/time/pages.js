@@ -35,12 +35,13 @@ const PAGES = {
       const hs = getHabits(), tk = getTasks(), dk = dayKey(now); live('habits', hs.length ? hs.filter(h => h.d[dk]).length + ' / ' + hs.length : S.newHabit); live('tasks', tk.length ? tk.filter(x => x.done).length + ' / ' + tk.length : S.newTask); live('calendar', t('weekN', isoWeek(toDay(dk))));
       const pl = todayPlan(), fl = flow(pl.items, pl.at, now), li = pl.items[fl.live]; live('day', li ? li.n + ' · ' + t('until', ftime(fl.rows[fl.live].e, HERE)) : S.dayIdle); const nt = getNotes(), nx = nt.filter(n => n.at > now).sort((a, b) => a.at - b.at)[0]; live('notes', nx ? nx.n.slice(0, 40) + ' · ' + ftime(nx.at, HERE) : nt.length ? nt.length + ' ' + S.nNotes : S.noteLab);
       { const tb = getTasbih(); if (tb.all) live('tasbih', t('todayN', fnum(tb.d[dk] || 0))); const pn = +store.get('popped', 0); if (pn > 0) live('relax', t('poppedN', fnum(pn))); }
+      { const c = getChal()[dk], g = gameOf(dk); live('challenge', c ? t('chBest', gshow(g, c[0])) : gname(g)); const di = getDiary(), n = Object.keys(di).length; live('diary', di[dk] ? S.dyDone : n ? fnum(n) + ' ' + S.dyN : S.dDiary); }
       live('workout', w.w + ' / ' + w.r + ' × ' + w.n);
       const names = store.get('cities', null) || FIRST, list = names.map(n => CITIES.find(c => c.en === n)).filter(c => c && c.z !== HERE).slice(0, 2);
       live('world', list.map(c => cityName(c) + ' ' + ftime(now, c.z)).join(' · '));
       const y = new Date(now).getFullYear(); live('countdown', t('left', unit(toDay(y + 1 + '-01-01') - toDay(dayKey(now)), 'day')) + ' · ' + (y + 1));
     };
-    ticker(tiles, 1000);
+    const box = nowBox(); favTools(); ticker(() => { tiles(); box(); }, 1000);
     ticker(() => { const d = new Date(); clockOn($('#clock'), d.getHours(), d.getMinutes()); $('#date').textContent = fdate(+d, HERE); }, 1000);
     $('#where').textContent = t('inZone', hereName());
   },

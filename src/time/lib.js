@@ -99,3 +99,18 @@ function trackPlan(events, size) {
   });
   out.push(['none', 28]); return out;
 }
+
+// ---- daily challenge. Same day -> same seed -> same layout for everyone.
+const CH0 = Date.UTC(2026, 11, 25) / 864e5; // challenge no. 1 is 2026-12-26
+const chNumber = key => toDay(key) - CH0;
+function seeded(n) { let a = n >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+const shuffled = (list, rnd) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const beats = (low, a, b) => b == null || (low ? a < b : a > b);
+const starsOf = (low, marks, v) => (low ? v <= marks[0] : v >= marks[0]) ? 3 : (low ? v <= marks[1] : v >= marks[1]) ? 2 : 1;
+// A friend's result travels in the link: #d=2026-12-26&s=12.34 . Anything odd is ignored.
+function readRival(hash, today) { const q = new URLSearchParams(hash.replace(/^#/, '')), s = q.get('s'); return q.get('d') === today && /^\d{1,4}(\.\d{1,2})?$/.test(s || '') ? +s : null; }
+// One line a day: earlier entries worth showing on `today` (a week, a month and every year ago).
+function lookBack(map, today) {
+  const d = toDay(today), out = [], add = (day, n, u) => { const k = fromDay(day); if (map[k] && !out.some(o => o.k === k)) out.push({ k, n, u }); };
+  add(d - 7, 1, 'week'); add(addMonths(d, -1), 1, 'month'); add(addMonths(d, -6), 6, 'month'); for (let y = 1; y < 60; y++) add(addMonths(d, -12 * y), y, 'year'); return out;
+}

@@ -44,7 +44,7 @@ const numEl = (text, cls = '') => { const n = el('span', { className: 'num ' + c
 let skyHour = null; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const realHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
 // Redraw only when the picture would really change: stars twinkle at night, the sun creeps the rest of the time.
-let skyKey = ''; const skyStill = calm || document.body.dataset.page === 'relax';
+let skyKey = ''; const skyStill = calm || ['relax', 'challenge'].includes(document.body.dataset.page);
 function paintSky(force) {
   const cv = $('.stage>canvas'); if (!cv || document.hidden) return; const h = skyHour ?? realHour(), night = h < 6.6 || h > 18, k = [h.toFixed(2), cv.clientWidth, cv.clientHeight, night && !skyStill ? Date.now() >> 7 : 0].join();
   if (k !== skyKey || force === true) { skyKey = k; drawSky(cv, h, !skyStill); }

@@ -117,7 +117,7 @@ Object.assign(MORE, {
 
 // ---- which tools this visitor opens most (kept on the device; old visits fade)
 const HOMEPATH = $('.brand').getAttribute('href'), PAGE = document.body.dataset.page;
-const toolLinks = () => Object.fromEntries([...document.querySelectorAll('.tabs a')].map(a => [a.getAttribute('href').slice(HOMEPATH.length, -1), a]));
+const toolLinks = () => Object.fromEntries([...document.querySelectorAll('.app')].map(a => [a.getAttribute('href').slice(HOMEPATH.length, -1), a]));
 { const s = location.pathname.slice(HOMEPATH.length).replace(/\/.*$/, ''); if (PAGE !== 'home' && toolLinks()[s]) { const u = store.get('used', {}), o = u && typeof u === 'object' && !Array.isArray(u) ? u : {}; for (const k in o) o[k] = o[k] > .05 ? Math.round(o[k] * 970) / 1000 : 0; o[s] = (o[s] || 0) + 1; store.set('used', o); } }
 
 // ---- the "now" box on the home page: what matters at this hour, in at most four rows

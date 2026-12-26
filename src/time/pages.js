@@ -36,13 +36,14 @@ const PAGES = {
       const pl = todayPlan(), fl = flow(pl.items, pl.at, now), li = pl.items[fl.live]; live('day', li ? li.n + ' · ' + t('until', ftime(fl.rows[fl.live].e, HERE)) : S.dayIdle); const nt = getNotes(), nx = nt.filter(n => n.at > now).sort((a, b) => a.at - b.at)[0]; live('notes', nx ? nx.n.slice(0, 40) + ' · ' + ftime(nx.at, HERE) : nt.length ? nt.length + ' ' + S.nNotes : S.noteLab);
       { const tb = getTasbih(); if (tb.all) live('tasbih', t('todayN', fnum(tb.d[dk] || 0))); const pn = +store.get('popped', 0); if (pn > 0) live('relax', t('poppedN', fnum(pn))); }
       { const c = getChal()[dk], g = gameOf(dk); live('challenge', c ? t('chBest', gshow(g, c[0])) : gname(g)); const di = getDiary(), n = Object.keys(di).length; live('diary', di[dk] ? S.dyDone : n ? fnum(n) + ' ' + S.dyN : S.dDiary); }
+      { const h = toHijri(nowDay()), u = untilList(), e = u.find(x => x.id === store.get('until', 'pay')) || u[0], n = e.at(nowDay()) - nowDay(); if (h) live('hijri', hjText(h)); live('until', e.name + ' · ' + (n ? unit(n, 'day') : S.unNow)); }
       live('workout', w.w + ' / ' + w.r + ' × ' + w.n);
       const names = store.get('cities', null) || FIRST, list = names.map(n => CITIES.find(c => c.en === n)).filter(c => c && c.z !== HERE).slice(0, 2);
       live('world', list.map(c => cityName(c) + ' ' + ftime(now, c.z)).join(' · '));
       const y = new Date(now).getFullYear(); live('countdown', t('left', unit(toDay(y + 1 + '-01-01') - toDay(dayKey(now)), 'day')) + ' · ' + (y + 1));
     };
-    const box = nowBox(); favTools(); ticker(() => { tiles(); box(); }, 1000);
-    ticker(() => { const d = new Date(); clockOn($('#clock'), d.getHours(), d.getMinutes()); $('#date').textContent = fdate(+d, HERE); }, 1000);
+    const box = nowBox(); favTools(); heroPlay(); ticker(() => { tiles(); box(); }, 1000);
+    ticker(() => { const d = new Date(); clockOn($('#clock'), d.getHours(), d.getMinutes()); const hj = AR && toHijri(nowDay()); say($('#date'), fdate(+d, HERE)); if (hj) say($('#hjLine'), hjText(hj)); }, 1000);
     $('#where').textContent = t('inZone', hereName());
   },
 
@@ -267,7 +268,7 @@ const PAGES = {
 
   dates() {
     const now = dayKey(Date.now()), dfmt = n => new Intl.DateTimeFormat(LOC, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(n * 864e5);
-    const wk = $('#wk'); wk.value = store.get('weekend', AR ? '5,6' : '6,0');
+    const wk = $('#wk'); wk.value = store.get('weekend', AR && MYLAND !== 'UAE' ? '5,6' : '6,0');
     $('#a').value = $('#base').value = now; $('#z').value = fromDay(toDay(now) + 30);
     const draw = () => {
       let a = toDay($('#a').value), z = toDay($('#z').value); if (Number.isNaN(a) || Number.isNaN(z)) return;
@@ -294,16 +295,10 @@ langSel.onchange = () => goLang(langSel.value);
     const bar = el('div', { className: 'offer', lang: want, dir: want === 'ar' ? 'rtl' : 'ltr' }, el('span', { textContent: msg }), go, x); $('.top').before(bar);
   }
 }
-{ const on = $('.tabs [aria-current]'), box = $('.tabs'); if (on) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - on.clientWidth) / 2; }
+shell();
 // a finger only counts as permission for sound once it lifts, so pointerdown alone is too early on phones
 for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, unlock, { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') unlock(); });
 options(); backupUI(); (PAGES[document.body.dataset.page] || MORE[document.body.dataset.page])?.();
 paintSky(); setInterval(paintSky, calm ? 1000 : 120); addEventListener('resize', paintSky);
-{ // install button: one tap where the browser supports it, instructions on iPhone and iPad
-  const b = $('#install'), ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = matchMedia('(display-mode:standalone)').matches || navigator.standalone; let ask;
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; }); addEventListener('appinstalled', () => b.hidden = true);
-  if (ios && !app) b.hidden = false;
-  b.onclick = async () => { if (ask) { ask.prompt(); await ask.userChoice; ask = null; b.hidden = true; } else toast(S.iosHow); };
-}
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage([...document.querySelectorAll('.tabs a, .brand')].map(a => new URL(a.href).pathname).concat([...document.scripts].map(s => new URL(s.src)).filter(u => u.pathname.includes('/lang-')).map(u => u.pathname + u.search)))).catch(() => {});
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage([...document.querySelectorAll('.app, .brand')].map(a => new URL(a.href).pathname).concat([...document.scripts].map(s => new URL(s.src)).filter(u => u.pathname.includes('/lang-')).map(u => u.pathname + u.search)))).catch(() => {});

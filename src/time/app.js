@@ -18,7 +18,7 @@ const store = {
 const fdate = (ms, tz, o) => new Intl.DateTimeFormat(LOC, { timeZone: tz, ...(o || { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }).format(ms);
 const opt = { sound: 's1', vol: 70, h12: new Intl.DateTimeFormat(userLoc, { hour: 'numeric' }).resolvedOptions().hour12 !== false, ...store.get('opt', {}) };
 const setOpt = (k, v) => { opt[k] = v; store.set('opt', opt); };
-const ftime = (ms, tz) => new Intl.DateTimeFormat(LOC, { timeZone: tz, hour: 'numeric', minute: '2-digit', hourCycle: opt.h12 ? 'h12' : 'h23' }).format(ms);
+const ftime = (ms, tz) => new Intl.DateTimeFormat(LOC, { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: opt.h12 }).format(ms).replace(/^24/, '00');
 const cityName = c => AR ? c.ar : (window.NAMES || {})[c.en] || c.en;
 const CC = { Egypt: 'EG', 'Saudi Arabia': 'SA', UAE: 'AE', Kuwait: 'KW', Qatar: 'QA', Bahrain: 'BH', Oman: 'OM', Yemen: 'YE', Iraq: 'IQ', Jordan: 'JO', Lebanon: 'LB', Syria: 'SY', Palestine: 'PS', Sudan: 'SD', Libya: 'LY', Tunisia: 'TN', Algeria: 'DZ', Morocco: 'MA', Mauritania: 'MR', Somalia: 'SO', 'United Kingdom': 'GB', Ireland: 'IE', France: 'FR', Germany: 'DE', Netherlands: 'NL', Belgium: 'BE', Switzerland: 'CH', Austria: 'AT', Italy: 'IT', Spain: 'ES', Portugal: 'PT', Greece: 'GR', Turkey: 'TR', Sweden: 'SE', Norway: 'NO', Denmark: 'DK', Finland: 'FI', Poland: 'PL', Czechia: 'CZ', Hungary: 'HU', Romania: 'RO', Ukraine: 'UA', Russia: 'RU', 'United States': 'US', Canada: 'CA', Mexico: 'MX', Colombia: 'CO', Peru: 'PE', Chile: 'CL', Brazil: 'BR', Argentina: 'AR', Nigeria: 'NG', Ghana: 'GH', Senegal: 'SN', Kenya: 'KE', Ethiopia: 'ET', 'South Africa': 'ZA', Iran: 'IR', Afghanistan: 'AF', Pakistan: 'PK', India: 'IN', Nepal: 'NP', 'Sri Lanka': 'LK', Bangladesh: 'BD', Uzbekistan: 'UZ', Thailand: 'TH', Vietnam: 'VN', Indonesia: 'ID', Malaysia: 'MY', Singapore: 'SG', Philippines: 'PH', China: 'CN', 'South Korea': 'KR', Japan: 'JP', Australia: 'AU', 'New Zealand': 'NZ' };
 const regions = LANG === 'en' || AR ? null : new Intl.DisplayNames(LOC, { type: 'region' });
@@ -33,7 +33,7 @@ function num(node, text) {
 }
 // Time of day, in the visitor's 12- or 24-hour choice.
 function clockOn(node, h, m) {
-  const txt = (opt.h12 ? String(h % 12 || 12) : pad(h)) + ':' + pad(m), ap = opt.h12 ? new Intl.DateTimeFormat(LOC, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatToParts(Date.UTC(2020, 0, 1, h)).find(p => p.type === 'dayPeriod')?.value || (h < 12 ? 'AM' : 'PM') : '';
+  const txt = (opt.h12 ? String(h % 12 || 12) : pad(h)) + ':' + pad(m), ap = opt.h12 ? new Intl.DateTimeFormat(LOC, { hour: 'numeric', hour12: true, timeZone: 'UTC' }).formatToParts(Date.UTC(2020, 0, 1, h)).find(p => p.type === 'dayPeriod')?.value || (h < 12 ? 'AM' : 'PM') : '';
   if (node.dataset.v === txt + ap) return;
   num(node, txt); node.dataset.v = txt + ap; if (ap) node.append(el('small', { textContent: ap }));
 }
@@ -41,7 +41,7 @@ const clockEl = (h, m) => { const n = el('span', { className: 'num' }); clockOn(
 const numEl = (text, cls = '') => { const n = el('span', { className: 'num ' + cls }); num(n, text); return n; };
 
 // skyHour is set by timers; otherwise the sky follows the visitor's own clock.
-let skyHour = null; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+setTint(opt.color); let skyHour = null; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const realHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
 // Redraw only when the picture would really change: stars twinkle at night, the sun creeps the rest of the time.
 let skyKey = ''; const skyStill = calm || ['relax', 'challenge'].includes(document.body.dataset.page);
@@ -52,12 +52,12 @@ function paintSky(force) {
 const dayOf = part => 6 + 12 * Math.min(1, Math.max(0, part));
 
 let toastT;
-function toast(msg) {
+function toast(msg, ms = 3500) {
   let t = $('.toast'); if (!t) { t = el('div', { className: 'toast' }); t.setAttribute('role', 'status'); document.body.append(t); }
-  t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500);
+  t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms);
 }
-async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast(S.copied); }
+async function copy(text, msg = S.copied) {
+  try { await navigator.clipboard.writeText(text); toast(msg); }
   catch { prompt(S.copyIt, text); }
 }
 async function share(title, url) {

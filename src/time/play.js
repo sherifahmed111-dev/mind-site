@@ -27,6 +27,7 @@ const FX = {
   tick(c, o, t, x = .5) { voice(c, o, t, 'triangle', [[0, 1100 + 900 * x], [.02, 700 + 400 * x]], .3, .03, { attack: .001 }); },
   inhale(c, o, t) { [0, 7, 12].forEach((n, i) => voice(c, o, t, 'sine', [[0, 174.6 * 2 ** (n / 12)]], .2 - i * .04, 4.4, { attack: 2.6 })); hiss(c, o, t, 'bandpass', 380, 900, .8, .09, 4, 3); },
   exhale(c, o, t) { [0, 5, 9].forEach((n, i) => voice(c, o, t, 'sine', [[0, 130.8 * 2 ** (n / 12)]], .24 - i * .05, 6.2, { attack: 1 })); hiss(c, o, t, 'bandpass', 900, 260, .8, .1, 5.8, 1); },
+  chime(c, o, t, x = .5) { const f = noteHz(10 + Math.floor(x * 9.99)); voice(c, o, t, 'sine', [[0, f]], .3, 1.1, { attack: .003 }); voice(c, o, t, 'sine', [[0, f * 2.76]], .07, .35, { attack: .002 }); },
   // the silly ones
   duck(c, o, t) { for (const [d, k] of [[0, 1], [.2, .92]]) voice(c, o, t + d, 'sawtooth', [[0, 250 * k], [.04, 330 * k], [.15, 215 * k]], 1.1, .17, { attack: .008, formants: [[1150, 850, 5, 1.6], [2500, 2100, 7, 1.1]] }); },
   toot(c, o, t) { const n = rand2(.45, 1.1), f = rand2(70, 115); voice(c, o, t, 'sawtooth', [[0, f], [n * .4, f * rand2(1.1, 1.7)], [n, f * rand2(.55, 1.5)]], 1.3, n, { attack: .015, vib: [rand2(24, 38), 30], vibType: 'square', formants: [[420, 300, 1.6, 1.5], [1100, 600, 3, .8]] }); },
@@ -42,7 +43,7 @@ const FX = {
   kiss(c, o, t) { hiss(c, o, t, 'bandpass', 1100, 2700, 9, 1.5, .1, .07); voice(c, o, t + .1, 'sine', [[0, 700], [.05, 1900]], .55, .06, { attack: .002 }); }
 };
 const SILLY = [['🦆', 'duck'], ['💨', 'toot'], ['😂', 'laugh'], ['🐸', 'frog'], ['🐔', 'chicken'], ['🐱', 'cat'], ['🎺', 'trombone'], ['🐮', 'cow'], ['🤧', 'sneeze'], ['👽', 'alien'], ['😘', 'kiss'], ['🎢', 'slide']];
-const LOUD = { pop: 3.4, tick: 3.2, puff: 2.6, squish: 2.8, boing: 1.9, bang: 2, fly: 1.4, string: 1.3, alien: 1.4, duck: 1.4, toot: 1.6, kiss: 1.4 }; let bus;
+const LOUD = { pop: 3.4, tick: 3.2, puff: 2.6, squish: 2.8, boing: 1.9, bang: 2, fly: 1.4, string: 1.3, alien: 1.4, duck: 1.4, toot: 1.6, kiss: 1.4, chime: 1.2 }; let bus;
 let waiting = 0;
 function fx(name, x) {
   unlock(); if (!ac || opt.vol <= 0) return;
@@ -114,6 +115,13 @@ function toys(cv, onPop) {
     let b = [], m = 1; return { idle: () => b.every(q => !q.t && Math.abs(q.s) + Math.abs(q.v) < .01), size() { const c = W > 480 ? 4 : 3, r = 12 / c, w = W / c, h = H / r; m = Math.min(w, h) * .43; b = SILLY.map(([em, k], i) => ({ em, k, x: w * (i % c + .5), y: h * (Math.floor(i / c) + .5), s: 0, v: 0, t: 0, pic: stamp(m * 1.7, m * 1.7, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${m * 1.05}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.fillText(em, 0, m * .07); }) })); }, move() {}, up() {}, down(px, py) { const q = b.find(q => Math.hypot(q.x - px, q.y - py) < m * 1.12); if (!q) return; q.v = -9; q.t = .7; fx(q.k); buzz(15); confetti(q.x, q.y, 5, q.em); },
       draw(dt) { x.textAlign = 'center'; x.textBaseline = 'middle'; b.forEach((q, i) => { q.v += (-q.s * 420 - q.v * 11) * dt; q.s += q.v * dt; q.t = Math.max(0, q.t - dt); const z = 1 + (calm ? 0 : q.s); disc(q.x, q.y + 5, m, '#00143a4d'); disc(q.x, q.y, m * z, HUES[i % 7]); x.save(); x.translate(q.x, q.y); if (!calm) x.rotate(Math.sin(q.t * 34) * q.t * .4); q.pic(0, 0, z); x.restore(); }); } };
   })();
+  T.glitter = (() => {
+    let g = [], pics = [], jar = 0, last = 0, still = 0; const N = 240, make = () => { jar = Math.min(W * .46, H * .47); pics = [...HUES, '#ffffff', '#ffd1ec'].map((c, i) => stamp(22, 22, k => { k.fillStyle = c; k.beginPath(); if (i % 3 === 1) k.arc(0, 0, 5, 0, 7); else for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, r = j % 2 ? (i % 3 ? 3.4 : 2.6) : 9; k[j ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } k.closePath(); k.fill(); })); g = Array.from({ length: N }, () => { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * jar * .9; return { x: Math.cos(a) * r, y: Math.sin(a) * r, vx: rand2(-20, 20), vy: rand2(-20, 20), a: Math.random() * 6, w: rand2(1.5, 5), z: rand2(.35, 1), p: Math.floor(Math.random() * 9) }; }); still = 0; };
+    const push = (px, py, dx, dy, k) => { still = 0; const u = px - W / 2, v = py - H / 2; for (const q of g) { const d = Math.hypot(q.x - u, q.y - v); if (d < jar * .5) { const f = (1 - d / (jar * .5)) * k; q.vx += dx * f + rand2(-60, 60) * f; q.vy += dy * f + rand2(-60, 60) * f; } } const n = performance.now(); if (n - last > 110) { last = n; fx('chime', Math.random()); } };
+    return { idle: () => still > 2.5, size: make, down(px, py) { push(px, py, 0, -240, 1); buzz(8); }, move(px, py, ox, oy) { push(px, py, (px - ox) * 9, (py - oy) * 9, .55); }, up() {},
+      draw(dt) { const q0 = x.createRadialGradient(W / 2 - jar * .3, H / 2 - jar * .4, jar * .1, W / 2, H / 2, jar); q0.addColorStop(0, '#ffffff3d'); q0.addColorStop(1, '#ffffff17'); disc(W / 2, H / 2, jar, q0); x.strokeStyle = '#ffffff80'; x.lineWidth = 3; x.beginPath(); x.arc(W / 2, H / 2, jar, 0, 7); x.stroke(); let mv = 0; const e = Math.exp(-dt * 1.5);
+        for (const q of g) { q.vy += 34 * q.z * dt; q.vx = q.vx * e + Math.sin(q.a * .7) * 6 * dt; q.vy *= e; q.x += q.vx * dt; q.y += q.vy * dt; const d = Math.hypot(q.x, q.y), m = jar - 8; if (d > m) { q.x *= m / d; q.y *= m / d; q.vx *= .4; q.vy *= .3; } else mv += Math.abs(q.vx) + Math.abs(q.vy); q.a += q.w * dt; const z = q.z * (.55 + .45 * Math.abs(Math.sin(q.a))); pics[q.p](W / 2 + q.x, H / 2 + q.y, calm ? q.z : z); } still = mv / N < 1.2 ? still + dt : 0; x.save(); x.translate(W / 2 - jar * .48, H / 2 - jar * .6); x.rotate(-.75); x.scale(1, .38); disc(0, 0, jar * .2, '#ffffff66'); x.restore(); } };
+  })();
   T.breathe = (() => {
     let t = 0, on = false, ph = -1, file, url = '', making = false;
     // The breath is also rendered into an audio file ahead of time, because a file goes on playing when the screen locks.
@@ -132,12 +140,12 @@ function toys(cv, onPop) {
   cv.addEventListener('click', () => T[cur].click?.());
   cv.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); T[cur].click?.(); T[cur].down(cur === 'pop' || cur === 'funny' || cur === 'strum' ? Math.random() * W : W / 2, cur === 'pop' || cur === 'funny' ? Math.random() * H : H / 2); } });
   cv.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') T[cur].up?.(); });
-  new ResizeObserver(size).observe(cv); size();
+  if (window.ResizeObserver) new ResizeObserver(size).observe(cv); else setInterval(size, 400); size();
   const frame = now => { const dt = Math.min(.034, (now - prev) / 1000); prev = now; if (W && !document.hidden && (dirty || bits.length || !T[cur].idle?.())) { dirty = Math.max(0, dirty - 1); x.clearRect(0, 0, W, H); T[cur].draw(dt); paintBits(dt); } requestAnimationFrame(frame); }; requestAnimationFrame(frame);
   return { use(k) { T[cur].up?.(); if (k !== cur) T[cur].leave?.(); fingers.clear(); cur = k; bits = []; dirty = 3; T[k].size(); } };
 }
 
-const TOYS = ['pop', 'strum', 'slime', 'balloon', 'smash', 'spin', 'funny', 'breathe'];
+const TOYS = ['pop', 'glitter', 'strum', 'slime', 'balloon', 'smash', 'spin', 'funny', 'breathe'];
 Object.assign(MORE, {
   support() {
     // whoever lives where InstaPay works sees it first

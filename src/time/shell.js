@@ -1,0 +1,75 @@
+// ---- Hijri date and days-until pages
+const HJM = window.IW.hijri, hjText = h => h.d + ' ' + HJM[h.m - 1] + ' ' + t('hjAH', h.y);
+const countryOf = z => (CITIES.find(c => c.z === z) || {}).cen || '', MYLAND = countryOf(HERE);
+const GULF = ['Saudi Arabia', 'UAE', 'Kuwait', 'Qatar', 'Bahrain', 'Oman'];
+const NATDAY = { 'Saudi Arabia': [9, 23], UAE: [12, 2], Kuwait: [2, 25], Qatar: [12, 18], Bahrain: [12, 16], Oman: [11, 20], 'United States': [7, 4], Canada: [7, 1], France: [7, 14], Germany: [10, 3], Spain: [10, 12], Portugal: [6, 10], Italy: [6, 2], Turkey: [10, 29], Indonesia: [8, 17], Brazil: [9, 7], Mexico: [9, 16], India: [8, 15], Pakistan: [3, 23], Australia: [1, 26] };
+function untilList() {
+  const nat = n => ({ id: 'n' + n, name: t('unNat', country(CITIES.find(c => c.cen === n))), at: yearly(...NATDAY[n]) }), rule = store.get('payday', MYLAND === 'Saudi Arabia' ? 'sa' : 'last');
+  const wkend = MYLAND === 'UAE' || !AR && !GULF.includes(MYLAND) ? 6 : 5, list = [{ id: 'pay', name: S.unPay, at: d => nextPay(d, rule) }, { id: 'week', name: S.unWeek, at: nextDow(wkend) }, { id: 'ny', name: S.unNY, at: yearly(1, 1) }];
+  const lands = AR ? [...GULF] : []; if (NATDAY[MYLAND] && !lands.includes(MYLAND)) lands.unshift(MYLAND); list.push(...lands.map(nat)); if (AR || MYLAND === 'Saudi Arabia') list.push({ id: 'found', name: S.unFound, at: yearly(2, 22) });
+  if (!AR) list.push({ id: 'val', name: S.unVal, at: yearly(2, 14) }, { id: 'hall', name: S.unHall, at: yearly(10, 31) }, { id: 'xmas', name: S.unXmas, at: yearly(12, 25) }); list.push({ id: 'bf', name: S.unBF, at: blackFriday });
+  return list;
+}
+const nowDay = () => toDay(dayKey(Date.now())), localMidnight = n => { const [y, m, d] = ymdOf(n); return +new Date(y, m, d); };
+Object.assign(MORE, {
+  hijri() {
+    const a = $('#g'), d = $('#hd'), m = $('#hm'), y = $('#hy'), h0 = toHijri(nowDay()); let shown = ''; const wd = n => fdate(n * 864e5, 'UTC', { weekday: 'long' });
+    m.replaceChildren(...HJM.map((n, i) => el('option', { value: i + 1, textContent: i + 1 + ' · ' + n }))); d.replaceChildren(...Array.from({ length: 30 }, (_, i) => el('option', { value: i + 1, textContent: i + 1 })));
+    const today = () => { const n = nowDay(), h = toHijri(n); if (shown === String(n) || !h) return; shown = String(n); $('#hj').textContent = hjText(h); $('#main').textContent = plainDate(fromDay(n)); };
+    const one = () => { const n = toDay(a.value), h = toHijri(n); $('#r1').textContent = h ? wd(n) + SEP + hjText(h) : S.hjBadG; };
+    const two = () => { const v = [+y.value, +m.value, +d.value], n = fromHijri(...v); $('#r2').textContent = Number.isNaN(n) ? v[2] === 30 && !Number.isNaN(fromHijri(v[0], v[1], 29)) ? S.hjNo29 : S.hjBad : plainDate(fromDay(n)); };
+    a.value = dayKey(Date.now()); if (h0) { d.value = h0.d; m.value = h0.m; y.value = h0.y; } a.oninput = a.onchange = one; for (const i of [d, m, y]) i.oninput = i.onchange = two; one(); two();
+    $('#copy').onclick = () => copy($('#hj').textContent + ' · ' + $('#main').textContent, S.hjCopied); ticker(today, 1000);
+  },
+  until() {
+    let list = untilList(), cur = list.find(e => e.id === store.get('until', 'pay')) || list[0], key = ''; const pay = $('#pay'), rows = $('#list');
+    pay.replaceChildren(el('option', { value: 'last', textContent: S.unLast }), el('option', { value: 'sa', textContent: S.unSa }), ...Array.from({ length: 28 }, (_, i) => el('option', { value: i + 1, textContent: t('unN', i + 1) }))); if (MYLAND === 'Saudi Arabia') pay.prepend(pay.children[1]);
+    pay.value = String(store.get('payday', MYLAND === 'Saudi Arabia' ? 'sa' : 'last')); const note = () => { $('#payNote').hidden = pay.value !== 'sa'; };
+    pay.onchange = () => { store.set('payday', pay.value); list = untilList(); cur = list[0]; store.set('until', cur.id); note(); key = ''; tick(); }; note();
+    const pick = e => { cur = e; store.set('until', e.id); key = ''; tick(); $('.stage').scrollIntoView({ block: 'start' }); };
+    function tick() {
+      const n = nowDay(), at = cur.at(n), left = localMidnight(at) - Date.now(), p = split(Math.max(0, left) + (left > 0 ? 999 : 0)); $('#name').textContent = cur.name; say($('#main'), at === n ? S.unNow : plainDate(fromDay(at)));
+      num($('#dd'), String(p.d)); num($('#hh'), pad(p.h)); num($('#mm'), pad(p.m)); num($('#ss'), pad(p.s));
+      const k = n + cur.id; if (k === key) return; key = k;
+      rows.replaceChildren(...list.map(e => [e.at(n), e]).sort((a, b) => a[0] - b[0]).map(([d, e]) => { const b = el('button', { type: 'button', className: 'evt', onclick: () => pick(e) }, el('span', {}, el('b', { textContent: e.name }), el('small', { textContent: plainDate(fromDay(d)) })), el('em', { textContent: d === n ? S.unNow : unit(d - n, 'day') })); b.setAttribute('aria-pressed', e === cur); return el('li', {}, b); }));
+    }
+    const link = () => $('#own').href.split('#')[0] + makeLink(localMidnight(cur.at(nowDay())), cur.name);
+    $('#share').onclick = () => share(cur.name, link()); $('#img').onclick = () => { const n = nowDay(), d = cur.at(n); saveCard('days-until.png', 17.4, cur.name, fnum(d - n), new Intl.NumberFormat(LOC, { style: 'unit', unit: 'day', unitDisplay: 'long' }).formatToParts(d - n).filter(p => p.type === 'unit').map(p => p.value).join('') || unit(d - n, 'day'), plainDate(fromDay(d)) + ' · ' + location.host); };
+    ticker(tick, 1000);
+  }
+});
+
+// ---- the frame around every page: tools sheet, site colour, installing
+function shell() {
+  const sheet = $('#all'), panel = $('.panel', sheet), q = $('#aq'); let from = null;
+  const open = () => { if (!sheet.hidden) return; from = document.activeElement; q.value = ''; q.oninput(); sheet.hidden = false; document.documentElement.classList.add('noscroll'); try { history.pushState({ sheet: 1 }, ''); } catch {} panel.scrollTop = 0; (matchMedia('(hover:hover)').matches ? q : $('.close', sheet)).focus({ preventScroll: true }); };
+  const shut = back => { if (sheet.hidden) return; sheet.hidden = true; document.documentElement.classList.remove('noscroll'); if (back !== false && history.state && history.state.sheet) history.back(); if (from) from.focus({ preventScroll: true }); };
+  for (const b of document.querySelectorAll('.openall')) b.onclick = e => { e.preventDefault(); sheet.hidden ? open() : shut(); };
+  addEventListener('popstate', () => shut(false)); addEventListener('pagehide', () => shut(false)); $('.close', sheet).onclick = () => shut(); sheet.onclick = e => { if (e.target === sheet) shut(); };
+  sheet.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); return shut(); } if (e.key !== 'Tab') return; const f = [...sheet.querySelectorAll('button,a,input')].filter(n => n.offsetParent), a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } });
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0655]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  q.oninput = () => { const v = norm(q.value.trim()); let any = false; for (const g of sheet.querySelectorAll('.agroup')) { let n = 0; for (const a of g.querySelectorAll('.app')) { const on = norm(a.textContent + ' ' + a.title).includes(v); a.parentNode.hidden = !on; if (on) n++; } g.hidden = !n; any = any || n > 0; } $('#anone').hidden = any; };
+  q.onkeydown = e => { if (e.key === 'Enter') { const a = [...sheet.querySelectorAll('.app')].find(a => a.offsetParent); if (a) a.click(); } };
+  // colours
+  const root = document.documentElement, dots = document.querySelectorAll('[data-clr]'), show = () => { for (const d of dots) d.setAttribute('aria-pressed', d.dataset.clr === (opt.color || 'sky')); $('meta[name=theme-color]').content = opt.color ? getComputedStyle(root).getPropertyValue('--stage').trim() : '#1565ac'; };
+  for (const d of dots) d.onclick = () => { setOpt('color', d.dataset.clr === 'sky' ? '' : d.dataset.clr); root.dataset.color = opt.color; setTint(opt.color); paintSky(true); show(); buzz(12); }; show();
+  // the bottom bar would sit on top of the keyboard on Android
+  const typing = e => root.classList.toggle('typing', e.type === 'focusin' && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !/checkbox|range|button|file/.test(e.target.type)); addEventListener('focusin', typing); addEventListener('focusout', typing);
+  install();
+}
+function install() {
+  const ua = navigator.userAgent, ios = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), phone = ios || /Android|HarmonyOS|OpenHarmony|Mobile/i.test(ua), inside = /FBAN|FBAV|Instagram|Line\/|musical_ly|Bytedance|TikTok|Snapchat|LinkedInApp|Twitter|MicroMessenger|; wv\)/i.test(ua);
+  const app = matchMedia('(display-mode:standalone)').matches || navigator.standalone, b = $('#install'), card = $('#instCard'); let ask; if (app) return;
+  const how = () => { const box = $('#instHow'); if (box) { box.textContent = inside ? S.inApp : ios ? S.inIos : S.inMenu; box.hidden = false; } else toast(inside ? S.inApp : ios ? S.inIos : S.inMenu, 9000); };
+  const go = async () => { if (ask) { const p = ask; ask = null; p.prompt(); try { const r = await p.userChoice; if (r.outcome === 'accepted') hide(); } catch {} } else if (inside) { copy($('.brand').href); how(); } else how(); };
+  const hide = () => { b.hidden = true; if (card) card.hidden = true; };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; if (card && !later()) card.hidden = false; }); addEventListener('appinstalled', hide);
+  const later = () => Date.now() - store.get('instLater', 0) < 14 * 864e5; if (phone) { b.hidden = false; if (card && !later()) card.hidden = false; }
+  b.onclick = go; if (card) { $('#instGo').onclick = go; if (inside) $('#instGo').textContent = S.inCopy; $('#instX').onclick = () => { store.set('instLater', Date.now()); card.hidden = true; }; }
+}
+// Home: a few bubbles float over the sky and can be popped; the cards start with what this visitor most likely wants.
+function heroPlay() {
+  const all = [...document.querySelectorAll('.fb')]; let n = 0;
+  for (const b of all) b.onclick = () => { if (b.classList.contains('off')) return; b.classList.add('off'); fx('pop', .3 + n * .1); buzz(12); store.set('popped', (Math.floor(+store.get('popped', 0)) || 0) + 1); if (!calm) for (let i = 0; i < 8; i++) { const c = el('i', { className: 'conf' }), a = i / 8 * 6.283, r = b.getBoundingClientRect(), s = b.offsetParent.getBoundingClientRect(); c.style.cssText = `background:${HUES[(i + n) % 7]};width:7px;height:7px;border-radius:50%;left:${r.left - s.left + r.width / 2}px;top:${r.top - s.top + r.height / 2}px`; b.offsetParent.append(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * 46}px,${Math.sin(a) * 46}px)`, opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = () => c.remove(); } if (++n === all.length) { n = 0; fx('sheet'); setTimeout(() => all.forEach(x => x.classList.remove('off')), 1600); } };
+  const rail = $('#rail'), first = GULF.includes(MYLAND) ? ['until', 'hijri', 'challenge'] : AR ? ['challenge', 'until', 'relax'] : ['relax', 'challenge', 'until']; for (const k of first.reverse()) { const c = $(`[data-card="${k}"]`, rail); if (c) rail.prepend(c); } rail.scrollLeft = 0;
+}

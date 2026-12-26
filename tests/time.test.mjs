@@ -1,7 +1,7 @@
 // node tests/time.test.mjs  — compares our time maths with Python's zoneinfo (an independent implementation).
 import { readFileSync } from 'fs'; import { execFileSync } from 'child_process'; import assert from 'assert';
 const src = n => readFileSync(new URL('../src/time/' + n, import.meta.url), 'utf8');
-const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow,flow,trackPlan,chNumber,seeded,shuffled,beats,starsOf,readRival,lookBack}')();
+const L = new Function(src('lib.js') + src('cities.js') + 'return {zoneParts,offsetMin,wallToInstant,split,clock,streak,dayKey,ics,readLink,makeLink,dayDiff,CITIES,toDay,fromDay,ymd,workdays,nextBirthday,planSteps,addMonths,isoWeek,dayOfYear,monthRows,fairIndex,dow,flow,trackPlan,chNumber,seeded,shuffled,beats,starsOf,readRival,lookBack,toHijri,fromHijri,nextPay,nextDow,yearly,blackFriday,HJ0,HJYEARS}')();
 const zones = [...new Set(L.CITIES.map(c => c.z))];
 const py = `
 import json,sys,random
@@ -72,4 +72,11 @@ assert.equal(L.chNumber('2026-12-26'), 1); assert.equal(L.chNumber('2027-12-26')
 assert.ok(L.beats(true, 9, 10) && !L.beats(true, 10, 10) && L.beats(false, 11, 10) && L.beats(true, 5, undefined)); assert.deepEqual([L.starsOf(true, [10, 20], 10), L.starsOf(true, [10, 20], 15), L.starsOf(false, [90, 80], 70)], [3, 2, 1]);
 assert.equal(L.readRival('#d=2026-12-26&s=12.34', '2026-12-26'), 12.34); for (const h of ['#d=2026-12-25&s=5', '#d=2026-12-26&s=-5', '#d=2026-12-26&s=<b>', '#d=2026-12-26&s=1e9', '#d=2026-12-26', '']) assert.equal(L.readRival(h, '2026-12-26'), null);
 { const m = { '2027-12-19': 1, '2027-11-26': 1, '2026-12-26': 1, '2025-12-26': 1, '2027-12-25': 1 }; assert.deepEqual(L.lookBack(m, '2027-12-26'), [{ k: '2027-12-19', n: 1, u: 'week' }, { k: '2027-11-26', n: 1, u: 'month' }, { k: '2026-12-26', n: 1, u: 'year' }, { k: '2025-12-26', n: 2, u: 'year' }]); assert.deepEqual(L.lookBack({ '2027-02-28': 1 }, '2028-02-29'), [{ k: '2027-02-28', n: 1, u: 'year' }]); }
+// Hijri: every day of the table against ICU, and the Saudi Ministry of Finance 2026 payroll dates
+{ const f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }); let n = 0;
+  for (let d = L.HJ0; d < L.HJYEARS[158]; d++) { const h = L.toHijri(d), p = f.formatToParts(d * 864e5).filter(x => x.type !== 'literal' && x.type !== 'era').map(x => parseInt(x.value)); assert.deepEqual([h.m, h.d, h.y], p); assert.equal(L.fromHijri(h.y, h.m, h.d), d); n++; }
+  assert.equal(L.toHijri(L.HJ0 - 1), null); assert.equal(L.toHijri(L.HJYEARS[158]), null); assert.ok(Number.isNaN(L.fromHijri(1448, 13, 1)) && Number.isNaN(L.fromHijri(1501, 1, 1))); console.log(n, 'hijri days');
+  for (const [g, y, m, d] of [['2026-03-26', 1447, 10, 7], ['2026-04-27', 1447, 11, 10], ['2026-06-28', 1448, 1, 13], ['2026-07-27', 1448, 2, 13], ['2026-08-27', 1448, 3, 14], ['2026-10-27', 1448, 5, 16], ['2026-11-26', 1448, 6, 16], ['2026-12-27', 1448, 7, 18]]) { assert.deepEqual(L.toHijri(L.toDay(g)), { y, m, d }, g); assert.equal(L.fromDay(L.nextPay(L.toDay(g.slice(0, 8) + '02'), 'sa')), g); } }
+{ const D = L.toDay, F = L.fromDay; assert.equal(F(L.nextPay(D('2026-12-26'), 'last')), '2026-12-31'); assert.equal(F(L.nextPay(D('2026-12-28'), 'sa')), '2027-01-27'); assert.equal(F(L.nextPay(D('2027-02-27'), 'last')), '2027-02-28'); assert.equal(F(L.nextPay(D('2026-12-26'), 5)), '2027-01-05'); assert.equal(F(L.nextPay(D('2026-12-26'), 26)), '2026-12-26');
+  assert.equal(F(L.nextDow(5)(D('2026-12-26'))), '2027-01-01'); assert.equal(F(L.nextDow(6)(D('2026-12-26'))), '2026-12-26'); assert.equal(F(L.yearly(12, 25)(D('2026-12-26'))), '2027-12-25'); for (const [a, b] of [['2026-01-01', '2026-11-27'], ['2026-11-28', '2027-11-26'], ['2028-01-01', '2028-11-24'], ['2029-01-01', '2029-11-23']]) assert.equal(F(L.blackFriday(D(a))), b); }
 assert.deepEqual(bad, {}); console.log('all passed');

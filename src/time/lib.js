@@ -1,10 +1,10 @@
 // Pure time functions. No DOM here, so they can be tested in Node.
 const _fmt = {};
 function zoneParts(ms, tz) {
-  const f = _fmt[tz] || (_fmt[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }));
+  const f = _fmt[tz] || (_fmt[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }));
   const o = {};
   for (const p of f.formatToParts(ms)) if (p.type !== 'literal') o[p.type] = +p.value;
-  return o;
+  o.hour %= 24; return o;
 }
 function offsetMin(ms, tz) {
   const p = zoneParts(ms, tz);
@@ -114,3 +114,21 @@ function lookBack(map, today) {
   const d = toDay(today), out = [], add = (day, n, u) => { const k = fromDay(day); if (map[k] && !out.some(o => o.k === k)) out.push({ k, n, u }); };
   add(d - 7, 1, 'week'); add(addMonths(d, -1), 1, 'month'); add(addMonths(d, -6), 6, 'month'); for (let y = 1; y < 60; y++) add(addMonths(d, -12 * y), y, 'year'); return out;
 }
+
+// ---- Hijri dates (Umm al-Qura, 1343-1500 AH). Three base-36 digits per year: one bit per month, set = 30 days.
+const HJ0 = -16588, HJY = 1343, HJL = '1bd1110gt0xp1x60qc29527e21h0x921p0ka1cp2wa2vo2lm2fq0xa22512i2mt2mi23710r21n1161bp2w92mq2ll21h0x912l25m1d02xd2oy23u1ui0ka14p2b61gk1c911x0iz0yj24a14k2p52mq23p1t90h91rh0ka25123p2170wn1tj0ja1v92nd2mq2hh1t70gr0yj1xx15e2p12mi23911p23x0q22c22bo2a123910t14d2961ck2q12oi23q1ue0j212l0oa28l23u1u50wt1ul0je14l14a2mt23e1ta0ha1252561ck1b927b2190x912l28q1g430p2vm2li21i0nq1bp2ay2aa2791aj23f12225614k2p528i23e1120hi12t25u1ck1bd11x0j10xp1x612s29528i23910t21p0yi2551bm2vp2sq2hi1ta23x12i2n92mi';
+const hjBits = y => parseInt(HJL.substr((y - HJY) * 3, 3), 36), hjLen = (y, m) => 29 + (hjBits(y) >> (m - 1) & 1);
+const HJYEARS = (() => { const a = [HJ0]; for (let y = HJY; y <= 1500; y++) { let n = 0; for (let m = 1; m <= 12; m++) n += hjLen(y, m); a.push(a[a.length - 1] + n); } return a; })();
+function toHijri(day) { if (!(day >= HJ0 && day < HJYEARS[HJYEARS.length - 1])) return null; let i = Math.floor((day - HJ0) / 354.4); while (HJYEARS[i] > day) i--; while (HJYEARS[i + 1] <= day) i++; let left = day - HJYEARS[i], m = 1; while (left >= hjLen(HJY + i, m)) left -= hjLen(HJY + i, m++); return { y: HJY + i, m, d: left + 1 }; }
+function fromHijri(y, m, d) { if (!(y >= HJY && y <= 1500 && m >= 1 && m <= 12 && d >= 1 && d <= hjLen(y, m))) return NaN; let n = HJYEARS[y - HJY]; for (let k = 1; k < m; k++) n += hjLen(y, k); return n + d - 1; }
+
+// ---- how long until. All on plain day numbers; every function returns the first such day that is >= today.
+const ymdOf = n => { const d = new Date(n * 864e5); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]; };
+const yearly = (m, d) => today => { const y = ymdOf(today)[0], n = Date.UTC(y, m - 1, d) / 864e5; return n >= today ? n : Date.UTC(y + 1, m - 1, d) / 864e5; };
+// rule: 1-31, 'last', or 'sa' (27th; Friday -> Thursday, Saturday -> Sunday, as the Saudi Ministry of Finance pays)
+function nextPay(today, rule) {
+  const [y, m] = ymdOf(today);
+  for (let k = 0; k < 3; k++) { const last = Date.UTC(y, m + k + 1, 0) / 864e5, first = Date.UTC(y, m + k, 1) / 864e5; let n = rule === 'last' ? last : Math.min(last, first + (rule === 'sa' ? 27 : +rule) - 1); if (rule === 'sa') { const w = dow(n); n += w === 5 ? -1 : w === 6 ? 1 : 0; } if (n >= today) return n; }
+}
+const nextDow = w => today => today + (w - dow(today) + 7) % 7;
+const blackFriday = today => { const f = y => { const n = Date.UTC(y, 10, 1) / 864e5; return n + (4 - dow(n) + 7) % 7 + 22; }, y = ymdOf(today)[0]; return f(y) >= today ? f(y) : f(y + 1); };

@@ -1,0 +1,1 @@
+{"private":true,"description":"Only needed to rebuild the site: npm install here, then python3 tools/build.py","dependencies":{"esbuild":"0.28.2"}}
